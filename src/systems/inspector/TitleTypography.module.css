@@ -1,0 +1,102 @@
+.textarea {
+  width: 100%;
+  min-height: 58px;
+  max-height: 160px;
+  resize: vertical;
+  background: #14161a;
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font: 12px/1.35 'Segoe UI', system-ui, sans-serif;
+  margin-bottom: 8px;
+  outline: none;
+}
+
+.textarea:focus {
+  border-color: #8b5cf6;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  background: #14161a;
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: 11px;
+  outline: none;
+}
+
+.searchInput:focus {
+  border-color: #8b5cf6;
+}
+
+.fontSelect {
+  width: 100%;
+  background: #14161a;
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.segGroup {
+  display: flex;
+  gap: 3px;
+}
+
+.segBtn {
+  background: #23262d;
+  color: #d1d5db;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.segBtnActive {
+  background: rgba(139, 92, 246, 0.28);
+  border-color: rgba(167, 139, 250, 0.6);
+  color: #f5f3ff;
+}
+
+.colorRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.colorInput {
+  width: 30px;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #cbd5e1;
+}

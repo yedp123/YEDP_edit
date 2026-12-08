@@ -1,0 +1,181 @@
+.popover {
+  position: fixed;
+  z-index: 420;
+  width: 232px;
+  background: #23262c;
+  border: 1px solid #3c404a;
+  border-radius: 7px;
+  padding: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popoverHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.popoverTime {
+  font: 500 10px ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #8b93a1;
+}
+
+.popoverInput {
+  width: 100%;
+  box-sizing: border-box;
+  background: #17191d;
+  border: 1px solid #3a3f4a;
+  border-radius: 4px;
+  padding: 5px 7px;
+  font-size: 11px;
+  color: #f1f5f9;
+  outline: none;
+}
+
+.popoverInput:focus {
+  border-color: #5b8cff;
+}
+
+.swatchGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+
+.swatchBtn {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatchActive {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(91, 140, 255, 0.6);
+}
+
+.popoverActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.popoverDangerBtn,
+.popoverDoneBtn {
+  border: 1px solid #3c404a;
+  border-radius: 4px;
+  padding: 4px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.popoverDangerBtn {
+  background: rgba(185, 56, 56, 0.25);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+.popoverDangerBtn:hover {
+  background: rgba(185, 56, 56, 0.45);
+}
+
+.popoverDoneBtn {
+  background: #2f6fed;
+  border-color: #3b82f6;
+  color: #fff;
+  font-weight: 600;
+}
+
+.contextMenu {
+  position: fixed;
+  z-index: 420;
+  min-width: 210px;
+  background: #23262c;
+  border: 1px solid #3a3e47;
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+.contextMenu button {
+  background: transparent;
+  border: 0;
+  color: #d6dae3;
+  font-size: 11px;
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.contextMenu button:hover:not(:disabled) {
+  background: #31353e;
+  color: #ffffff;
+}
+
+.contextMenu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.contextDivider {
+  height: 1px;
+  background: #333741;
+  margin: 4px 2px;
+}
+
+.contextDanger {
+  color: #f87171 !important;
+}
+
+.submenuWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.submenuFlyout {
+  position: absolute;
+  left: 100%;
+  top: -4px;
+  min-width: 178px;
+  background: #23262c;
+  border: 1px solid #3a3e47;
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  z-index: 430;
+}
+
+.submenuCustomRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+.submenuInput {
+  width: 64px;
+  background: #17191d;
+  border: 1px solid #3a3f4a;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+  color: #f1f5f9;
+  outline: none;
+}

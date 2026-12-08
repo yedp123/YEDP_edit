@@ -1,0 +1,159 @@
+.section {
+  border-bottom: 1px solid var(--line);
+  padding: 12px;
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #d6d8dd;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.sectionHead span {
+  color: #747982;
+  font-weight: 400;
+}
+
+.scoreBadge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+.matchCard {
+  background: #292c32;
+  border: 1px solid #3a3d44;
+  border-radius: 6px;
+  padding: 9px;
+}
+
+.matchCard strong {
+  font-size: 11px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.matchCard p {
+  font-size: 10px;
+  color: #858a93;
+  margin: 4px 0 8px;
+  line-height: 1.4;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.select {
+  width: 100%;
+  background: #2b2e34;
+  border: 1px solid #3a3d43;
+  color: #d7d9de;
+  border-radius: 4px;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.secondaryBtn {
+  border: 1px solid #3c4048;
+  background: #24262c;
+  color: #d0d4dc;
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.secondaryBtn:hover:not(:disabled) {
+  background: #2e3138;
+  color: #fff;
+}
+
+.secondaryBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.primaryBtn {
+  border: 0;
+  background: var(--accent-btn);
+  color: #fff;
+  border-radius: 5px;
+  padding: 7px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background: var(--accent-btn-hover);
+}
+
+.primaryBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.metricsStrip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 8px;
+  background: #1f2126;
+  border: 1px solid #31343b;
+  border-radius: 5px;
+  font-size: 10px;
+  color: #9aa0aa;
+}
+
+.metricsStrip span strong {
+  color: #dce0e8;
+  font-weight: 600;
+}
+
+.progressWrap {
+  margin-top: 8px;
+  font-size: 10px;
+  color: #9aa0aa;
+}
+
+.progressTrack {
+  height: 4px;
+  background: #1b1d22;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.12s ease;
+}
+
+.hint {
+  font-size: 10px;
+  color: #858a93;
+  line-height: 1.45;
+  margin: 0 0 6px;
+}

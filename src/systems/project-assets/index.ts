@@ -1,0 +1,1 @@
+export { ProjectAssetsPanel } from './ProjectAssetsPanel';

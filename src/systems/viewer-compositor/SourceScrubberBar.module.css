@@ -1,0 +1,59 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: #16181d;
+  border-top: 1px solid #262a33;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #60a5fa;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 18px;
+  border-radius: 4px;
+  background: #0d0f13;
+  border: 1px solid #2b303a;
+  cursor: ew-resize;
+  overflow: hidden;
+}
+
+.range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(59, 130, 246, 0.28);
+  border-left: 2px solid #60a5fa;
+  border-right: 2px solid #60a5fa;
+  pointer-events: none;
+}
+
+.needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #f43f5e;
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.7);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+
+.meta {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #9aa1ad;
+  white-space: nowrap;
+  flex-shrink: 0;
+}

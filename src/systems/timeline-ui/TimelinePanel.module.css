@@ -1,0 +1,342 @@
+.timeline {
+  height: 100%;
+  background: var(--timeline-bg);
+  display: grid;
+  grid-template-rows: 40px 16px 1fr;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: #1e2024;
+}
+
+.toolBtn {
+  border: 0;
+  background: transparent;
+  color: #a7abb3;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.toolBtn:hover {
+  background: #303239;
+  color: #fff;
+}
+
+.toolActive {
+  background: #303b52;
+  color: #fff;
+}
+
+.divider {
+  height: 18px;
+  width: 1px;
+  background: #373a40;
+  margin: 0 4px;
+}
+
+.zoomWrap {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-dim);
+  font-size: 10px;
+}
+
+.zoomWrap input {
+  width: 90px;
+  accent-color: var(--accent);
+}
+
+.timelineBody {
+  display: grid;
+  grid-template-columns: 148px 1fr 62px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.trackLabels {
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  padding-bottom: 14px;
+}
+
+.trackLabels::-webkit-scrollbar {
+  display: none;
+}
+
+.rulerSpacer {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: var(--panel);
+  height: 26px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.addTrackBtn {
+  border: 1px solid #353942;
+  background: #25282e;
+  color: #aeb4be;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addTrackBtn:hover {
+  background: #323742;
+  color: #fff;
+}
+
+.trackLabel {
+  position: relative;
+  height: 48px;
+  border-bottom: 1px solid var(--line-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+  font-size: 10px;
+  color: #8e929a;
+  cursor: pointer;
+}
+
+.trackLabelTarget {
+  background: rgba(59, 130, 246, 0.14);
+  color: #e2ebff;
+  box-shadow: inset 3px 0 0 #3b82f6;
+}
+
+.trackResizeHandle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  cursor: ns-resize;
+  z-index: 2;
+}
+
+.trackResizeHandle:hover {
+  background: rgba(91, 140, 255, 0.38);
+}
+
+.trackName {
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.trackBtns {
+  display: flex;
+  gap: 2px;
+}
+
+.flagBtn {
+  border: 0;
+  background: #282b30;
+  color: #9ea3ac;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  font-size: 9px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.flagBtn:hover {
+  color: #fff;
+}
+
+.flagOff {
+  opacity: 0.4;
+}
+
+.flagWarn {
+  background: #693636;
+  color: #fff;
+}
+
+.flagAccent {
+  background: #314975;
+  color: #fff;
+}
+
+.tracksScroll {
+  overflow-x: auto;
+  overflow-y: auto;
+  background: #181a1d;
+  position: relative;
+}
+
+.tracksCanvas {
+  position: relative;
+  min-height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 79px,
+    rgba(255, 255, 255, 0.03) 80px
+  );
+}
+
+.ruler {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: #181a1d;
+  height: 26px;
+  border-bottom: 1px solid var(--line);
+  color: #777b83;
+  font: 9px ui-monospace, SFMono-Regular, Consolas, monospace;
+  cursor: pointer;
+}
+
+.rulerTick {
+  position: absolute;
+  top: 7px;
+  pointer-events: none;
+}
+
+.inOutBand {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(59, 130, 246, 0.22);
+  border-top: 2px solid #60a5fa;
+  pointer-events: none;
+}
+
+.inMarker,
+.outMarker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #60a5fa;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.markerPin {
+  position: absolute;
+  bottom: 0;
+  width: 8px;
+  height: 11px;
+  background: #eab308;
+  transform: translateX(-4px);
+  border-radius: 2px 2px 0 0;
+  cursor: ew-resize;
+  z-index: 4;
+}
+
+.markerPinSelected {
+  background: #7aa2ff;
+  box-shadow: 0 0 0 2px rgba(122, 162, 255, 0.35);
+}
+
+.markerRenameInput {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 18px;
+  font-size: 10px;
+  padding: 0 4px;
+  background: #17181b;
+  color: #eef2f8;
+  border: 1px solid #7aa2ff;
+  border-radius: 3px;
+  z-index: 8;
+}
+
+.lane {
+  height: 48px;
+  border-bottom: 1px solid var(--line-subtle);
+  position: relative;
+}
+
+.seamBar {
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    rgba(91, 140, 255, 0.14) 0%,
+    rgba(56, 189, 248, 0.14) 100%
+  );
+  border-top: 1px solid rgba(91, 140, 255, 0.28);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.transitionPill {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 22px;
+  border-radius: 11px;
+  background: rgba(94, 134, 224, 0.85);
+  border: 1px solid #9bb8ff;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 4px;
+  z-index: 4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.transitionPillSelected {
+  background: #4e7ee6;
+  box-shadow: 0 0 0 2px rgba(122, 162, 255, 0.45);
+}
+
+.transitionLabel {
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.transitionAdjBtn {
+  border: 0;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 12px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.playhead {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: #e4e8ef;
+  z-index: 6;
+  pointer-events: none;
+  will-change: transform;
+}

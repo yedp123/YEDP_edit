@@ -1,0 +1,25 @@
+.vertical {
+  width: 4px;
+  cursor: col-resize;
+  background: var(--line);
+  transition: background 0.12s ease;
+  z-index: 5;
+}
+
+.vertical:hover,
+.vertical:active {
+  background: var(--accent);
+}
+
+.horizontal {
+  height: 4px;
+  cursor: row-resize;
+  background: var(--line);
+  transition: background 0.12s ease;
+  z-index: 5;
+}
+
+.horizontal:hover,
+.horizontal:active {
+  background: var(--accent);
+}

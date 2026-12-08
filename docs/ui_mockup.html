@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YEDP Edit — UI Mockup</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#17181b; --panel:#202226; --panel2:#25272b; --line:#34373d;
+    --text:#e8e9eb; --muted:#969aa2; --accent:#7aa2ff; --accent2:#9a7cff;
+    --clip:#4c6795; --clip2:#59657a; --track:#1c1e22;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit}
+  .app{height:100vh;display:grid;grid-template-rows:46px 1fr 250px}
+  .topbar{display:flex;align-items:center;border-bottom:1px solid var(--line);background:#1b1c1f}
+  .brand{width:230px;padding:0 16px;font-weight:700;letter-spacing:.4px}
+  .brand span{color:var(--accent)}
+  .menu{display:flex;gap:4px}
+  .menu button,.top-action{background:transparent;border:0;padding:8px 11px;color:#b9bcc3;border-radius:5px;cursor:pointer}
+  .menu button:hover,.top-action:hover{background:#292b30;color:#fff}
+  .top-spacer{flex:1}
+  .project-name{font-size:12px;color:#8f939b;margin-right:14px}
+  .main{display:grid;grid-template-columns:245px minmax(500px,1fr) 285px;min-height:0}
+  .left,.right{background:var(--panel);min-width:0}
+  .left{border-right:1px solid var(--line)}
+  .right{border-left:1px solid var(--line)}
+  .panel-title{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aeb1b8}
+  .panel-title .small-actions{display:flex;gap:3px}
+  .icon-btn{border:0;background:transparent;color:#8e929a;width:24px;height:24px;border-radius:4px;cursor:pointer}
+  .icon-btn:hover{background:#303238;color:#fff}
+  .tree{padding:8px 8px}
+  .folder,.file{height:30px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:5px;color:#c8cad0;font-size:12px}
+  .folder{font-weight:600}
+  .folder:hover,.file:hover{background:#2b2d32}
+  .folder .arrow{font-size:9px;color:#777b84;width:10px}
+  .folder .ico{color:#d2aa62}
+  .children{padding-left:20px}
+  .file{color:#aeb2ba;font-weight:400}
+  .file .ico{color:#7788a5}
+  .file.active{background:#31405d;color:#fff}
+  .center{background:#111214;display:flex;flex-direction:column;min-width:0}
+  .workflow-tabs{height:40px;display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:#1d1f23}
+  .workflow-tabs button{border:0;border-right:1px solid var(--line);background:transparent;color:#92969f;padding:0 17px;font-size:12px;cursor:pointer}
+  .workflow-tabs button:hover{color:#fff;background:#25272c}
+  .workflow-tabs button.active{color:#fff;background:#292c32;box-shadow:inset 0 -2px var(--accent)}
+  .viewer{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(circle at 50% 42%,#27292e 0,#17181b 45%,#101113 100%)}
+  .fake-video{width:min(72%,620px);aspect-ratio:16/9;border:1px solid #41444b;background:
+      radial-gradient(circle at 58% 38%,rgba(255,255,255,.16),transparent 16%),
+      linear-gradient(145deg,#3b424e,#1c2028 55%,#121418);
+      box-shadow:0 18px 60px rgba(0,0,0,.5);position:relative;overflow:hidden}
+  .fake-video:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,rgba(255,255,255,.05) 45%,transparent 58%)}
+  .fake-subject{position:absolute;left:43%;top:18%;width:24%;height:67%;border-radius:48% 48% 42% 42%;background:linear-gradient(110deg,#6d7078,#d0c8c0 46%,#6b6970);filter:blur(.2px);box-shadow:0 20px 45px rgba(0,0,0,.35)}
+  .fake-head{position:absolute;left:46%;top:24%;width:18%;height:30%;border-radius:48%;background:#bca79b}
+  .fake-hair{position:absolute;left:43%;top:17%;width:24%;height:22%;border-radius:50% 50% 35% 35%;background:#302d2f}
+  .viewer-label{position:absolute;top:12px;left:14px;font-size:10px;color:#777c85;letter-spacing:.7px}
+  .viewer-time{position:absolute;bottom:10px;right:14px;font:12px ui-monospace,monospace;color:#aeb2bb}
+  .transport{height:42px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:14px;background:#181a1d}
+  .transport button{border:0;background:transparent;color:#d4d6db;font-size:15px;cursor:pointer}
+  .transport .play{width:31px;height:31px;border-radius:50%;background:#30343b}
+  .transport .play:hover{background:#3a4050}
+  .right-content{height:calc(100% - 38px);overflow:auto}
+  .prop-section{border-bottom:1px solid var(--line);padding:12px}
+  .section-head{display:flex;justify-content:space-between;color:#d6d8dd;font-size:12px;font-weight:650;margin-bottom:10px}
+  .section-head span{color:#747982;font-weight:400}
+  .row{display:grid;grid-template-columns:80px 1fr 44px;align-items:center;gap:8px;margin:9px 0;font-size:11px;color:#a6aab2}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .value{color:#d9dbe0;text-align:right;font:10px ui-monospace,monospace}
+  .select{width:100%;background:#2b2e34;border:1px solid #3a3d43;color:#d7d9de;border-radius:4px;padding:6px 7px;font-size:11px}
+  .check{display:flex;align-items:center;gap:8px;color:#aeb1b8;font-size:11px;margin:8px 0}
+  .check input{accent-color:var(--accent)}
+  .match-card{background:#292c32;border:1px solid #3a3d44;border-radius:6px;padding:9px}
+  .match-card strong{font-size:11px}
+  .match-card p{font-size:10px;color:#858a93;margin:5px 0 8px;line-height:1.4}
+  .primary{border:0;background:#526fae;color:white;border-radius:5px;padding:7px 10px;font-size:11px;cursor:pointer;width:100%}
+  .primary:hover{background:#6282ca}
+  .timeline{background:#191b1f;border-top:1px solid var(--line);display:grid;grid-template-rows:42px 1fr;min-height:0}
+  .tools{display:flex;align-items:center;gap:5px;padding:0 10px;border-bottom:1px solid var(--line);background:#1e2024}
+  .tools button{border:0;background:transparent;color:#a7abb3;padding:6px 8px;border-radius:4px;font-size:12px;cursor:pointer}
+  .tools button:hover{background:#303239;color:#fff}
+  .tools .active{background:#303b52;color:#fff}
+  .divider{height:20px;width:1px;background:#373a40;margin:0 4px}
+  .zoom{margin-left:auto;display:flex;align-items:center;gap:7px;color:#777c84;font-size:10px}
+  .zoom input{width:90px}
+  .timeline-body{display:grid;grid-template-columns:62px 1fr 48px;min-height:0}
+  .track-labels{border-right:1px solid var(--line);background:#202226}
+  .track-label{height:58px;border-bottom:1px solid #2d3035;display:flex;align-items:center;justify-content:center;font-size:10px;color:#8e929a}
+  .tracks{position:relative;overflow:hidden;background:
+      repeating-linear-gradient(90deg,transparent 0,transparent 79px,rgba(255,255,255,.035) 80px),
+      #181a1d}
+  .ruler{height:26px;border-bottom:1px solid var(--line);position:relative;color:#777b83;font:9px ui-monospace,monospace}
+  .ruler span{position:absolute;top:7px}
+  .lane{height:58px;border-bottom:1px solid #2d3035;position:relative}
+  .clip{position:absolute;top:7px;height:43px;border:1px solid #7184a8;background:linear-gradient(#526d9e,#405677);border-radius:4px;display:flex;align-items:center;padding:0 9px;color:#eef2f8;font-size:10px;white-space:nowrap;overflow:hidden}
+  .clip.alt{background:linear-gradient(#596170,#484e5c);border-color:#707781}
+  .clip.selected{outline:1px solid #9bb8ff;box-shadow:0 0 0 2px rgba(122,162,255,.18)}
+  .audio-clip{position:absolute;top:8px;height:41px;border:1px solid #65747c;background:#35454c;border-radius:4px;overflow:hidden}
+  .wave{height:100%;opacity:.55;background:
+    repeating-linear-gradient(90deg,transparent 0,transparent 4px,rgba(175,210,220,.7) 5px,transparent 6px),
+    linear-gradient(180deg,transparent 42%,rgba(170,210,220,.55) 43%,rgba(170,210,220,.15) 48%,transparent 50%,rgba(170,210,220,.5) 51%,transparent 57%)}
+  .playhead{position:absolute;top:26px;bottom:0;left:48%;width:1px;background:#e4e8ef;z-index:4}
+  .playhead:before{content:"";position:absolute;top:-4px;left:-4px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid #e4e8ef}
+  .vumeter{border-left:1px solid var(--line);background:#15171a;padding:7px 8px;display:flex;gap:3px;align-items:center;justify-content:center}
+  .meter{height:92px;width:5px;border-radius:2px;background:linear-gradient(to top,#3f8554 0 62%,#c7a23e 63% 84%,#a84e4e 85% 100%);box-shadow:0 0 5px rgba(255,255,255,.08)}
+  .meter.dim{opacity:.35}
+  .status{position:absolute;bottom:8px;left:12px;color:#656a73;font-size:9px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span>YEDP</span> EDIT</div>
+    <nav class="menu">
+      <button>File</button><button>Edit</button><button>View</button><button>Project</button><button>Export</button>
+    </nav>
+    <div class="top-spacer"></div>
+    <div class="project-name">Dat AI Gal — Episode 01</div>
+    <button class="top-action">↗ Export</button>
+  </header>
+
+  <main class="main">
+    <aside class="left">
+      <div class="panel-title"><span>Project</span><div class="small-actions"><button class="icon-btn">＋</button><button class="icon-btn">⋯</button></div></div>
+      <div class="tree">
+        <div class="folder"><span class="arrow">▼</span><span class="ico">▰</span> Dat AI Gal — Episode 01</div>
+        <div class="children">
+          <div class="folder"><span class="arrow">▼</span><span class="ico">▰</span> Shots</div>
+          <div class="children">
+            <div class="file active"><span class="ico">▸</span> Shot_01_HumanTouch.mp4</div>
+            <div class="file"><span class="ico">▸</span> Shot_02_Closeup.mp4</div>
+            <div class="file"><span class="ico">▸</span> Shot_03_Wide.mp4</div>
+            <div class="file"><span class="ico">▸</span> Shot_04_Desk.mp4</div>
+          </div>
+          <div class="folder"><span class="arrow">▶</span><span class="ico">▰</span> Audio</div>
+          <div class="folder"><span class="arrow">▶</span><span class="ico">▰</span> Images</div>
+          <div class="folder"><span class="arrow">▶</span><span class="ico">▰</span> Exports</div>
+          <div class="folder"><span class="arrow">▶</span><span class="ico">▰</span> References</div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="center">
+      <div class="workflow-tabs">
+        <button class="active" data-tab="composition">Composition</button>
+        <button data-tab="matcher">Shot Matcher</button>
+        <button data-tab="sound">Sound Edit</button>
+        <button data-tab="color">Color</button>
+      </div>
+      <div class="viewer">
+        <div class="viewer-label">PROGRAM • SHOT_01_HUMANTOUCH</div>
+        <div class="fake-video">
+          <div class="fake-hair"></div><div class="fake-head"></div><div class="fake-subject"></div>
+        </div>
+        <div class="viewer-time">00:00:07:18</div>
+        <div class="status">Proxy: OFF &nbsp; • &nbsp; 1920 × 1080 &nbsp; • &nbsp; 24 fps</div>
+      </div>
+      <div class="transport">
+        <button>◀</button><button>◀◀</button><button class="play">▶</button><button>▶▶</button><button>▶</button>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="panel-title"><span id="panelName">Properties</span><div class="small-actions"><button class="icon-btn">↺</button><button class="icon-btn">⋯</button></div></div>
+      <div class="right-content" id="properties">
+        <div class="prop-section">
+          <div class="section-head">Transform <span>Clip</span></div>
+          <div class="row"><span>Position X</span><input type="range" value="50"><span class="value">960</span></div>
+          <div class="row"><span>Position Y</span><input type="range" value="50"><span class="value">540</span></div>
+          <div class="row"><span>Scale</span><input type="range" value="51"><span class="value">100%</span></div>
+          <div class="row"><span>Rotation</span><input type="range" value="50"><span class="value">0°</span></div>
+          <label class="check"><input type="checkbox"> Enable keyframes</label>
+        </div>
+        <div class="prop-section">
+          <div class="section-head">Appearance</div>
+          <div class="row"><span>Opacity</span><input type="range" value="100"><span class="value">100%</span></div>
+          <div class="row"><span>Blend Mode</span><select class="select"><option>Normal</option><option>Screen</option><option>Multiply</option><option>Overlay</option></select><span></span></div>
+        </div>
+        <div class="prop-section">
+          <div class="section-head">Mask <span>Quick</span></div>
+          <label class="check"><input type="checkbox"> Enable mask</label>
+          <button class="primary">＋ Add Mask</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="timeline">
+    <div class="tools">
+      <button class="active" title="Selection">↖</button>
+      <button title="Blade">✂</button>
+      <button title="Trim">⌁</button>
+      <button title="Ripple">⇥</button>
+      <div class="divider"></div>
+      <button>Snap</button>
+      <button>Link</button>
+      <button>Marker</button>
+      <div class="divider"></div>
+      <button>＋ Transition</button>
+      <button>⊕ Audio</button>
+      <div class="zoom"><span>Timeline</span><input type="range" value="45"></div>
+    </div>
+    <div class="timeline-body">
+      <div class="track-labels">
+        <div class="track-label">VIDEO 01</div>
+        <div class="track-label">VIDEO 02</div>
+        <div class="track-label">AUDIO 01</div>
+      </div>
+      <div class="tracks">
+        <div class="ruler">
+          <span style="left:3%">00:00</span><span style="left:19%">00:05</span><span style="left:35%">00:10</span><span style="left:51%">00:15</span><span style="left:67%">00:20</span><span style="left:83%">00:25</span>
+        </div>
+        <div class="lane">
+          <div class="clip selected" style="left:2%;width:17%">Shot 01 — Human Touch</div>
+          <div class="clip" style="left:19.5%;width:15%">Shot 02 — Closeup</div>
+          <div class="clip alt" style="left:35%;width:13%">Shot 03 — Wide</div>
+          <div class="clip" style="left:48.5%;width:19%">Shot 04 — Desk</div>
+        </div>
+        <div class="lane">
+          <div class="clip alt" style="left:11%;width:12%">Overlay / B-roll</div>
+          <div class="clip alt" style="left:48.5%;width:9%">Mask pass</div>
+        </div>
+        <div class="lane">
+          <div class="audio-clip" style="left:2%;width:66%"><div class="wave"></div></div>
+        </div>
+        <div class="playhead"></div>
+      </div>
+      <div class="vumeter"><div class="meter"></div><div class="meter dim"></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const tabs = document.querySelectorAll('.workflow-tabs button');
+const panelName = document.getElementById('panelName');
+const props = document.getElementById('properties');
+
+const panels = {
+  composition: {
+    name:'Properties',
+    html:`<div class="prop-section"><div class="section-head">Transform <span>Clip</span></div>
+      <div class="row"><span>Position X</span><input type="range" value="50"><span class="value">960</span></div>
+      <div class="row"><span>Position Y</span><input type="range" value="50"><span class="value">540</span></div>
+      <div class="row"><span>Scale</span><input type="range" value="51"><span class="value">100%</span></div>
+      <div class="row"><span>Rotation</span><input type="range" value="50"><span class="value">0°</span></div>
+      <label class="check"><input type="checkbox"> Enable keyframes</label></div>
+      <div class="prop-section"><div class="section-head">Appearance</div>
+      <div class="row"><span>Opacity</span><input type="range" value="100"><span class="value">100%</span></div>
+      <div class="row"><span>Blend Mode</span><select class="select"><option>Normal</option><option>Screen</option><option>Multiply</option></select><span></span></div></div>
+      <div class="prop-section"><div class="section-head">Mask <span>Quick</span></div>
+      <label class="check"><input type="checkbox"> Enable mask</label><button class="primary">＋ Add Mask</button></div>`
+  },
+  matcher: {
+    name:'Shot Matcher',
+    html:`<div class="prop-section"><div class="section-head">Selected Shot <span>1 clip</span></div>
+      <div class="match-card"><strong>Shot_01_HumanTouch.mp4</strong><p>Current clip selected in the timeline.</p><button class="primary">Choose Reference…</button></div></div>
+      <div class="prop-section"><div class="section-head">Match</div>
+      <div class="row"><span>Strength</span><input type="range" value="72"><span class="value">72%</span></div>
+      <div class="row"><span>Sample</span><select class="select"><option>Last 3 seconds</option><option>Last frame</option><option>Full clip</option></select><span></span></div>
+      <label class="check"><input type="checkbox" checked> Preserve subject</label>
+      <label class="check"><input type="checkbox"> Match background</label>
+      <button class="primary">Auto Match Shot</button></div>
+      <div class="prop-section"><div class="section-head">Batch Match</div><p style="font-size:10px;color:#858a93;line-height:1.5">Select multiple clips in the timeline and match them against one reference.</p><button class="primary">Match Selected Clips</button></div>`
+  },
+  sound: {
+    name:'Sound Edit',
+    html:`<div class="prop-section"><div class="section-head">Audio <span>Voice</span></div>
+      <div class="row"><span>Volume</span><input type="range" value="58"><span class="value">-2.4 dB</span></div>
+      <div class="row"><span>Pan</span><input type="range" value="50"><span class="value">Center</span></div>
+      <label class="check"><input type="checkbox" checked> Normalize voice</label></div>
+      <div class="prop-section"><div class="section-head">Cleanup</div>
+      <label class="check"><input type="checkbox"> Noise reduction</label>
+      <label class="check"><input type="checkbox" checked> Voice clarity</label>
+      <div class="row"><span>Presence</span><input type="range" value="55"><span class="value">+3 dB</span></div></div>
+      <div class="prop-section"><div class="section-head">Dynamics</div>
+      <div class="row"><span>Compression</span><input type="range" value="38"><span class="value">38%</span></div>
+      <div class="row"><span>Limiter</span><input type="range" value="78"><span class="value">-1 dB</span></div></div>`
+  },
+  color: {
+    name:'Color',
+    html:`<div class="prop-section"><div class="section-head">Basic Correction</div>
+      <div class="row"><span>Exposure</span><input type="range" value="51"><span class="value">+0.1</span></div>
+      <div class="row"><span>Contrast</span><input type="range" value="54"><span class="value">+4</span></div>
+      <div class="row"><span>Highlights</span><input type="range" value="43"><span class="value">-12</span></div>
+      <div class="row"><span>Shadows</span><input type="range" value="57"><span class="value">+14</span></div>
+      <div class="row"><span>Saturation</span><input type="range" value="52"><span class="value">+2</span></div></div>
+      <div class="prop-section"><div class="section-head">Auto</div><button class="primary">Auto Balance</button></div>`
+  }
+};
+
+tabs.forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const p = panels[tab.dataset.tab];
+    panelName.textContent = p.name;
+    props.innerHTML = p.html;
+  });
+});
+</script>
+</body>
+</html>

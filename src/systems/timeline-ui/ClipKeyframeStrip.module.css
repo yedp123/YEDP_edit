@@ -1,0 +1,61 @@
+.strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.diamond {
+  position: absolute;
+  bottom: 1px;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #fbbf24;
+  border: 1px solid #181a1f;
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+
+.diamond:hover,
+.diamondSelected {
+  background: #fde68a;
+  border-color: #ffffff;
+  z-index: 8;
+}
+
+.menu {
+  position: fixed;
+  z-index: 120;
+  background: #1f2229;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 128px;
+}
+
+.menuBtn {
+  background: transparent;
+  border: none;
+  color: #e5e7eb;
+  text-align: left;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.menuBtn:hover {
+  background: rgba(91, 140, 255, 0.22);
+}
+
+.menuDelete {
+  color: #f87171;
+}

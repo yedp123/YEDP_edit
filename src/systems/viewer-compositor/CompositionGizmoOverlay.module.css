@@ -1,0 +1,84 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: move;
+  user-select: none;
+}
+
+.bbox {
+  position: absolute;
+  border: 1px solid rgba(122, 162, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  margin-top: -4.5px;
+  background: #ffffff;
+  border: 1.5px solid #4c7dff;
+  border-radius: 2px;
+  pointer-events: auto;
+}
+
+.handleTL,
+.handleBR {
+  cursor: nwse-resize;
+}
+
+.handleTR,
+.handleBL {
+  cursor: nesw-resize;
+}
+
+.rotStem {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 1px;
+  height: 22px;
+  background: rgba(122, 162, 255, 0.85);
+  pointer-events: none;
+}
+
+.rotKnob {
+  position: absolute;
+  left: 50%;
+  top: -28px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  background: #7aa2ff;
+  border: 1.5px solid #ffffff;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.maskOutline {
+  position: absolute;
+  border: 1.5px dashed #ffd166;
+  cursor: move;
+  pointer-events: auto;
+}
+
+.maskEllipse {
+  border-radius: 50%;
+}
+
+.maskHandle {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 9px;
+  height: 9px;
+  background: #ffd166;
+  border: 1px solid #1b1d22;
+  border-radius: 2px;
+  cursor: nwse-resize;
+  pointer-events: auto;
+}

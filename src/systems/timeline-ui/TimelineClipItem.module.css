@@ -1,0 +1,263 @@
+.clip,
+.audioClip {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.clip {
+  border: 1px solid var(--clip-border);
+  background: linear-gradient(var(--clip-top), var(--clip-bottom));
+  color: #eef2f8;
+}
+
+.clipAlt {
+  background: linear-gradient(var(--clip2-top), var(--clip2-bottom));
+  border-color: var(--clip2-border);
+}
+
+.audioClip {
+  border: 1px solid var(--audio-border);
+  background: var(--audio-bg);
+  color: #cfe3eb;
+  padding: 0;
+}
+
+.clipSelected {
+  outline: 1px solid #9bb8ff;
+  box-shadow: 0 0 0 2px rgba(122, 162, 255, 0.22);
+}
+
+.clipOverwrite {
+  outline: 1.5px solid #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+}
+
+.overwriteBadge {
+  position: relative;
+  z-index: 2;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.9);
+  color: #17181b;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 13px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.adjClip {
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.32), rgba(91, 33, 182, 0.28));
+  border-color: rgba(167, 139, 250, 0.55);
+}
+
+.adjBadge {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(167, 139, 250, 0.9);
+  color: #17181b;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 13px;
+}
+
+.takeBadgeWrap {
+  position: relative;
+  z-index: 6;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+.takeBadgeBtn {
+  padding: 0 5px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  background: rgba(30, 58, 138, 0.78);
+  color: #dbeafe;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  cursor: pointer;
+}
+
+.takeMenu {
+  position: fixed;
+  z-index: 1200;
+  min-width: 150px;
+  max-width: 220px;
+  background: #1f2228;
+  border: 1px solid #353b45;
+  border-radius: 5px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.takeMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #d6dae2;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.takeMenuItem:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.takeMenuItemActive {
+  background: rgba(59, 130, 246, 0.25);
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.takeMenuName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bladeCursor {
+  cursor: crosshair;
+}
+
+.clipTitle,
+.audioTitle {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.audioTitle {
+  padding: 0 8px;
+  font-size: 10px;
+}
+
+.wave {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  background: rgba(20, 40, 48, 0.35);
+}
+
+.trimHandleLeft,
+.trimHandleRight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+
+.clipLocked {
+  cursor: not-allowed;
+  opacity: 0.78;
+}
+
+.trimHandleLeft {
+  left: 0;
+}
+
+.trimHandleRight {
+  right: 0;
+}
+
+.aiBadge {
+  position: relative;
+  z-index: 2;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(122, 162, 255, 0.25);
+  border: 1px solid rgba(122, 162, 255, 0.55);
+  color: #dce7ff;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 13px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.linkBtn {
+  margin-left: 5px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 0 4px;
+  height: 15px;
+  font-size: 9px;
+  line-height: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 3;
+}
+
+.linkBtnLinked {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #e0f2fe;
+}
+
+.linkBtnLinked:hover {
+  background: rgba(56, 189, 248, 0.4);
+}
+
+.linkBtnUnlinked {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(245, 158, 11, 0.78);
+  color: #fef3c7;
+}
+
+.linkBtnUnlinked:hover {
+  background: rgba(245, 158, 11, 0.42);
+}
+
+.cleanSpinner {
+  position: relative;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  margin-right: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-top-color: #7aa2ff;
+  animation: yedpSpin 0.8s linear infinite;
+}
+
+@keyframes yedpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

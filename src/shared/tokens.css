@@ -1,0 +1,77 @@
+:root {
+  --bg: #17181b;
+  --topbar-bg: #1b1c1f;
+  --panel: #202226;
+  --panel2: #25272b;
+  --panel-hover: #2b2d32;
+  --line: #34373d;
+  --line-subtle: #2d3035;
+  --text: #e8e9eb;
+  --text-dim: #aeb1b8;
+  --muted: #969aa2;
+  --muted-dim: #777c84;
+  --accent: #7aa2ff;
+  --accent-bg: #31405d;
+  --accent-btn: #526fae;
+  --accent-btn-hover: #6282ca;
+  --accent2: #9a7cff;
+  --clip: #4c6795;
+  --clip-top: #526d9e;
+  --clip-bottom: #405677;
+  --clip-border: #7184a8;
+  --clip2: #59657a;
+  --clip2-top: #596170;
+  --clip2-bottom: #484e5c;
+  --clip2-border: #707781;
+  --audio-bg: #35454c;
+  --audio-border: #65747c;
+  --track: #1c1e22;
+  --viewer-bg: #111214;
+  --timeline-bg: #191b1f;
+  --danger: #d96b6b;
+  --warn: #c7a23e;
+  --ok: #3f8554;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 12px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #181a1d;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #34373d;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #464a52;
+}

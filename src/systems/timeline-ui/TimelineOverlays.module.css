@@ -1,0 +1,127 @@
+.minimapRow {
+  display: grid;
+  grid-template-columns: 148px 1fr 62px;
+  height: 16px;
+  background: #141619;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.minimapSpacerLeft {
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.minimapSpacerRight {
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.minimapTrack {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+}
+
+.minimapClip {
+  position: absolute;
+  top: 3px;
+  height: 9px;
+  border-radius: 2px;
+  background: rgba(91, 140, 255, 0.55);
+  pointer-events: none;
+}
+
+.minimapClipAudio {
+  background: rgba(56, 189, 248, 0.45);
+}
+
+.minimapPlayhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #f87171;
+  pointer-events: none;
+}
+
+.minimapViewport {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 0 0 9999px rgba(10, 12, 16, 0.45);
+  cursor: grab;
+}
+
+.minimapViewport:active {
+  cursor: grabbing;
+}
+
+.rulerPlayheadCap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 15;
+  will-change: transform;
+}
+
+.rulerPlayheadTriangle {
+  position: absolute;
+  bottom: 0;
+  left: -5px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid #f1f5f9;
+}
+
+.playheadFrameBadge {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #273042;
+  border: 1px solid #6b84ad;
+  color: #f1f5f9;
+  font: 600 9px/12px ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.marqueeBox {
+  position: absolute;
+  border: 1px solid #60a5fa;
+  background: rgba(59, 130, 246, 0.16);
+  pointer-events: none;
+  z-index: 14;
+}
+
+.gapHighlight {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border: 1px dashed rgba(96, 165, 250, 0.75);
+  background: rgba(59, 130, 246, 0.12);
+  border-radius: 3px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gapLabel {
+  font-size: 9px;
+  color: #93c5fd;
+  background: rgba(20, 24, 31, 0.85);
+  padding: 1px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+}

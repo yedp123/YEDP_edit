@@ -1,0 +1,11 @@
+{
+  "yedp-architecture-guardrail": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/stop-guardrail-hook.mjs",
+        "timeout": 10
+      }
+    ]
+  }
+}

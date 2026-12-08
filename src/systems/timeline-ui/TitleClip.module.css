@@ -1,0 +1,18 @@
+.titleClip {
+  background: linear-gradient(180deg, rgba(109, 40, 217, 0.72), rgba(76, 29, 149, 0.72));
+  border-color: rgba(167, 139, 250, 0.55);
+}
+
+.titleBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: rgba(167, 139, 250, 0.35);
+  color: #ede9fe;
+  font: 700 10px/1 'Segoe UI', sans-serif;
+  margin-right: 4px;
+  flex-shrink: 0;
+}

@@ -1,0 +1,163 @@
+.viewportStage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.viewportStage > * {
+  pointer-events: auto;
+}
+
+.topRightBar {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ctrlBtn,
+.ctrlSelect {
+  border: 1px solid #353942;
+  background: rgba(24, 26, 31, 0.88);
+  color: #b7bcc7;
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.ctrlBtn:hover,
+.ctrlSelect:hover {
+  color: #fff;
+  border-color: #525969;
+}
+
+.ctrlBtnActive {
+  border-color: var(--accent);
+  background: rgba(91, 140, 255, 0.22);
+  color: #eef3ff;
+}
+
+.guidesMenuWrap {
+  position: relative;
+}
+
+.guidesPopover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 168px;
+  background: #22252b;
+  border: 1px solid #3c414d;
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  z-index: 30;
+}
+
+.guidesCheck {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: #d2d6e0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.guidesCheck input {
+  accent-color: var(--accent);
+}
+
+.guidesOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.guideLineV,
+.guideLineH {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.guideLineV {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.guideLineH {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.safeBox90 {
+  position: absolute;
+  inset: 5%;
+  border: 1px dashed rgba(96, 165, 250, 0.45);
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+}
+
+.crosshairH,
+.crosshairV {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.crosshairH {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+
+.crosshairV {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+.verticalCropBox {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 1.5px dashed rgba(250, 204, 21, 0.72);
+  border-right: 1.5px dashed rgba(250, 204, 21, 0.72);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.22);
+}
+
+.verticalCropTag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fde047;
+  background: rgba(15, 18, 24, 0.75);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
