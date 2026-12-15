@@ -1,6 +1,7 @@
 # YEDP Edit
 
-> *"Don't remove power. Remove friction."*  
+<img width="1920" height="1040" alt="image" src="https://github.com/user-attachments/assets/fd11e26e-2139-43f2-8be3-edbb61d8f082" />
+
 > A fast, frictionless desktop video editor built with Electron, React, TypeScript, WebGL2, WebAudio, and FFmpeg — with local AI production tools integrated directly into the timeline workflow.
 
 ---
