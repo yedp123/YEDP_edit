@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
-import { ProjectState, ticksToSeconds } from '../../contracts';
+import { ProjectState, ticksPerFrame, ticksToSeconds } from '../../contracts';
 import {
   freezeFrameAtPlayheadAction,
   isAnyModalOpen,
   isTextEditingTarget,
+  useEditorStore,
 } from '../../shared';
 import { EditorCommand, getTimelineDurationTicks } from '../core';
 import { transportClock } from '../playback-engine';
 import {
   TrackGapRange,
+  computeAnchoredZoomScrollLeft,
   pxPerSecToZoom,
   pxToTicks,
   ticksToPx,
@@ -104,7 +106,7 @@ export function useTimelineShortcutsAndZoom(opts: UseTimelineShortcutsOptions): 
         pxPerSec,
         project.sequence.fps
       );
-      const nextZoom = Math.max(0, Math.min(100, timelineZoom + (e.deltaY < 0 ? 6 : -6)));
+      const nextZoom = Math.max(0, Math.min(100, timelineZoom + (e.deltaY < 0 ? 4 : -4)));
       if (nextZoom === timelineZoom) return;
       const nextPxPerSec = zoomToPxPerSec(nextZoom, minPxPerSec);
       pendingScrollLeftRef.current = Math.max(
@@ -126,7 +128,7 @@ export function useTimelineShortcutsAndZoom(opts: UseTimelineShortcutsOptions): 
         splitTimelineAtPlayhead({ project, selectedClipIds, linkEnabled, dispatch });
         return;
       }
-      if (e.shiftKey && e.key.toLowerCase() === 'f') {
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'f') {
         const firstId = selectedClipIds[0];
         if (firstId) {
           e.preventDefault();
@@ -134,13 +136,28 @@ export function useTimelineShortcutsAndZoom(opts: UseTimelineShortcutsOptions): 
         }
         return;
       }
-      if (e.shiftKey && e.key.toLowerCase() === 'z') {
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         const durSec = ticksToSeconds(getTimelineDurationTicks(project));
         const viewW = tracksScrollRef.current?.clientWidth ?? 900;
         if (durSec > 0) {
           pendingScrollLeftRef.current = 0;
           setTimelineZoom(pxPerSecToZoom((viewW * 0.88) / durSec, minPxPerSec));
+        }
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        if (selectedClipIds.length > 0) {
+          e.preventDefault();
+          const stepFrames = e.shiftKey ? 5 : 1;
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          const deltaTicks = dir * stepFrames * ticksPerFrame(project.sequence.fps);
+          dispatch({
+            type: 'moveClips',
+            clipIds: selectedClipIds,
+            deltaTicks,
+            moveLinked: linkEnabled,
+          });
         }
         return;
       }
@@ -187,12 +204,34 @@ export function useTimelineShortcutsAndZoom(opts: UseTimelineShortcutsOptions): 
         }
         if (e.key === '=' || e.key === '+') {
           e.preventDefault();
-          setTimelineZoom(Math.min(100, timelineZoom + 8));
+          const nextZoom = Math.min(100, timelineZoom + 5);
+          const el = tracksScrollRef.current;
+          if (el) {
+            pendingScrollLeftRef.current = computeAnchoredZoomScrollLeft({
+              scrollLeft: el.scrollLeft,
+              clientWidth: el.clientWidth || 900,
+              prevPxPerSec: pxPerSec,
+              nextPxPerSec: zoomToPxPerSec(nextZoom, minPxPerSec),
+              playheadTicks: transportClock.getPlayheadTicks(),
+            });
+          }
+          setTimelineZoom(nextZoom);
           return;
         }
         if (e.key === '-' || e.key === '_') {
           e.preventDefault();
-          setTimelineZoom(Math.max(0, timelineZoom - 8));
+          const nextZoom = Math.max(0, timelineZoom - 5);
+          const el = tracksScrollRef.current;
+          if (el) {
+            pendingScrollLeftRef.current = computeAnchoredZoomScrollLeft({
+              scrollLeft: el.scrollLeft,
+              clientWidth: el.clientWidth || 900,
+              prevPxPerSec: pxPerSec,
+              nextPxPerSec: zoomToPxPerSec(nextZoom, minPxPerSec),
+              playheadTicks: transportClock.getPlayheadTicks(),
+            });
+          }
+          setTimelineZoom(nextZoom);
           return;
         }
       }
@@ -203,13 +242,19 @@ export function useTimelineShortcutsAndZoom(opts: UseTimelineShortcutsOptions): 
             const selectedClips = project.tracks.flatMap((t) =>
               t.clips.filter((c) => selectedClipIds.includes(c.id))
             );
-            for (const clip of dedupeLinkedClips(selectedClips, linkEnabled)) {
-              dispatch({
+            const sorted = dedupeLinkedClips(selectedClips, linkEnabled)
+              .slice()
+              .sort((a, b) => b.timelineStartTicks - a.timelineStartTicks);
+            const store = useEditorStore.getState();
+            store.beginTransaction();
+            for (const clip of sorted) {
+              store.previewCommand({
                 type: 'rippleDeleteClip',
                 clipId: clip.id,
                 deleteLinked: linkEnabled,
               });
             }
+            store.commitTransaction();
           } else {
             dispatch({
               type: 'deleteClips',

@@ -63,7 +63,7 @@ export class AudioPlaybackSync {
       slot.lastTargetSec = null;
       slot.lastSeekDoneMs = 0;
       slot.srcUrl = url;
-      slot.audio.src = `${url}?aslot=${slot.id}`;
+      slot.audio.src = `${url}${url.includes('?') ? '&' : '?'}aslot=${slot.id}`;
       slot.audio.load();
     }
     slot.clipKey = clipKey;

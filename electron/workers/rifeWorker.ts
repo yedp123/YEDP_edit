@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import { RifeInterpolateRequest, RifeInterpolateResult } from '../../src/contracts/ipc-types';
 import { TICKS_PER_SECOND, snapTicksToFrame, ticksToSeconds } from '../../src/contracts/time';
 import { processWatchdog } from '../main/processWatchdog';
+import { resolveProjectAiMediaDir } from '../main/projectMediaPaths';
 import { getRifeDir } from './binaryLookup';
 import { detectGpuAndNvenc } from './exportWorker';
 import { ProgressSink, runTrackedCommand, runTrackedFfmpegJob } from './jobManager';
@@ -19,7 +20,8 @@ export function resolveRifeOutputPath(req: RifeInterpolateRequest): string {
     .update(`${req.inputPath}|${req.sourceInTicks}|${req.sourceOutTicks}|${req.mode}`)
     .digest('hex')
     .slice(0, 12);
-  return path.join(req.cacheRoot, 'interpolated', `rife_${hash}_${req.mode}.mp4`);
+  const dir = resolveProjectAiMediaDir(req.projectFilePath, 'Interpolated');
+  return path.join(dir, `rife_${hash}_${req.mode}.mp4`);
 }
 
 async function copyInterpolatedTailFrames(

@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -7,6 +8,7 @@ import {
   ExportProgressEvent,
   ExportRequest,
 } from '../../src/contracts/ipc-types';
+import { resolveProjectAiMediaDir } from './projectMediaPaths';
 import {
   finishFramePipeExport,
   startFramePipeExport,
@@ -150,6 +152,52 @@ export function registerExportIpcHandlers(getWindow: () => BrowserWindow | null)
       return outPath;
     }
   );
+
+  const MAX_LUT_BYTES = 25 * 1024 * 1024;
+  ipcMain.handle(
+    'yedp:export:importCubeLut',
+    async (_ev, projectFilePath: string | null) => {
+      const win = getWindow();
+      if (!win) return null;
+      if (projectFilePath) assertSafeWorkerPaths(projectFilePath);
+      const res = await dialog.showOpenDialog(win, {
+        title: 'Import 3D LUT (.cube)',
+        properties: ['openFile'],
+        filters: [{ name: '3D LUT (*.cube)', extensions: ['cube'] }],
+      });
+      const srcPath = res.filePaths[0];
+      if (res.canceled || !srcPath) return null;
+      assertSafeWorkerPaths(srcPath);
+      const stat = await fs.promises.stat(srcPath);
+      if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_LUT_BYTES) {
+        throw new Error('LUT file is empty or exceeds 25 MB limit.');
+      }
+      const cubeText = await fs.promises.readFile(srcPath, 'utf8');
+      const rawBase = path.basename(srcPath, path.extname(srcPath));
+      const safeBase = sanitizeDialogBaseName(rawBase, 'LUT');
+      const hash8 = crypto.createHash('sha1').update(cubeText).digest('hex').slice(0, 8);
+      const destDir = resolveProjectAiMediaDir(projectFilePath, 'LUTs');
+      await fs.promises.mkdir(destDir, { recursive: true });
+      const lutPath = path.join(destDir, `${safeBase}_${hash8}.cube`);
+      const partPath = `${lutPath}.${process.pid}.${Date.now()}.part`;
+      await fs.promises.writeFile(partPath, cubeText, 'utf8');
+      await fs.promises.rm(lutPath, { force: true }).catch(() => undefined);
+      await fs.promises.rename(partPath, lutPath);
+      return { lutPath, lutName: safeBase, cubeText };
+    }
+  );
+
+  ipcMain.handle('yedp:export:readCubeLutFile', async (_ev, lutPath: string) => {
+    assertSafeWorkerPaths(lutPath);
+    if (!lutPath.toLowerCase().endsWith('.cube')) return null;
+    try {
+      const stat = await fs.promises.stat(lutPath);
+      if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_LUT_BYTES) return null;
+      return await fs.promises.readFile(lutPath, 'utf8');
+    } catch {
+      return null;
+    }
+  });
 
   ipcMain.handle(
     'yedp:export:saveSrtFile',

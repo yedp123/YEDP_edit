@@ -1,4 +1,11 @@
-import { MediaAsset, Ticks, TimelineClip, computeClipSourceTicks, pathToMediaUrl } from '../../contracts';
+import {
+  MediaAsset,
+  Ticks,
+  TimelineClip,
+  computeClipSourceSpanTicks,
+  computeClipSourceTicks,
+  pathToMediaUrl,
+} from '../../contracts';
 
 const MAX_EXPORT_DECODERS = 8;
 
@@ -83,11 +90,10 @@ export function computeExportHandleSourceTicks(
   if (clip.params.freezeFrame) {
     return computeClipSourceTicks(clip, clip.timelineStartTicks);
   }
-  const speed = Number.isFinite(clip.params.speed) && clip.params.speed > 0 ? clip.params.speed : 1;
   const elapsedTicks = Math.max(0, playheadTicks - clip.timelineStartTicks);
-  const offset = Math.round(elapsedTicks * speed);
+  const offset = computeClipSourceSpanTicks(clip, elapsedTicks);
   if (clip.params.reversed) {
-    const totalSrc = Math.round(clip.durationTicks * speed);
+    const totalSrc = computeClipSourceSpanTicks(clip, clip.durationTicks);
     return Math.max(0, clip.sourceInTicks + totalSrc - offset);
   }
   const maxSrc = asset.durationTicks > 0 ? Math.max(0, asset.durationTicks - 1) : Number.MAX_SAFE_INTEGER;

@@ -7,20 +7,20 @@ import {
   snapTicksToFrame,
 } from '../../contracts';
 
-export const MAX_TIMELINE_PX_PER_SEC = 240;
-export const DEFAULT_MIN_PX_PER_SEC = 16;
+export const MAX_TIMELINE_PX_PER_SEC = 2400;
+export const DEFAULT_MIN_PX_PER_SEC = 6;
 
 export function computeMinPxPerSec(
   timelineDurationTicks: Ticks,
   viewportWidthPx = 900
 ): number {
   const durSec = Math.max(20, timelineDurationTicks / TICKS_PER_SECOND);
-  const fitPxPerSec = Math.max(0.05, (Math.max(300, viewportWidthPx) * 0.88) / durSec);
+  const fitPxPerSec = Math.max(0.02, (Math.max(300, viewportWidthPx) * 0.88) / durSec);
   return Math.min(DEFAULT_MIN_PX_PER_SEC, fitPxPerSec);
 }
 
 export function zoomToPxPerSec(zoom: number, minPxPerSec = DEFAULT_MIN_PX_PER_SEC): number {
-  const safeMin = Math.max(0.05, Math.min(DEFAULT_MIN_PX_PER_SEC, minPxPerSec));
+  const safeMin = Math.max(0.02, Math.min(DEFAULT_MIN_PX_PER_SEC, minPxPerSec));
   const t = Math.max(0, Math.min(1, zoom / 100));
   return safeMin * Math.pow(MAX_TIMELINE_PX_PER_SEC / safeMin, t);
 }
@@ -29,10 +29,27 @@ export function pxPerSecToZoom(
   pxPerSec: number,
   minPxPerSec = DEFAULT_MIN_PX_PER_SEC
 ): number {
-  const safeMin = Math.max(0.05, Math.min(DEFAULT_MIN_PX_PER_SEC, minPxPerSec));
+  const safeMin = Math.max(0.02, Math.min(DEFAULT_MIN_PX_PER_SEC, minPxPerSec));
   const clamped = Math.max(safeMin, Math.min(MAX_TIMELINE_PX_PER_SEC, pxPerSec));
   const t = Math.log(clamped / safeMin) / Math.log(MAX_TIMELINE_PX_PER_SEC / safeMin);
-  return Math.max(0, Math.min(100, Math.round(t * 100)));
+  return Math.max(0, Math.min(100, Math.round(t * 1000) / 10));
+}
+
+export function computeAnchoredZoomScrollLeft(opts: {
+  readonly scrollLeft: number;
+  readonly clientWidth: number;
+  readonly prevPxPerSec: number;
+  readonly nextPxPerSec: number;
+  readonly playheadTicks: Ticks;
+}): number {
+  const { scrollLeft, clientWidth, prevPxPerSec, nextPxPerSec, playheadTicks } = opts;
+  const playheadPx = ticksToPx(playheadTicks, prevPxPerSec);
+  const playheadVisible = playheadPx >= scrollLeft && playheadPx <= scrollLeft + clientWidth;
+  const anchorOffsetPx = playheadVisible ? playheadPx - scrollLeft : clientWidth * 0.5;
+  const anchorTicks = playheadVisible
+    ? playheadTicks
+    : Math.max(0, Math.round(((scrollLeft + anchorOffsetPx) / prevPxPerSec) * TICKS_PER_SECOND));
+  return Math.max(0, ticksToPx(anchorTicks, nextPxPerSec) - anchorOffsetPx);
 }
 
 export function ticksToPx(ticks: Ticks, pxPerSec: number): number {
@@ -72,7 +89,7 @@ export function findGapAtTrackTicks(
 
 export function collectSnapTargets(
   tracks: readonly TimelineTrack[],
-  excludeClipId: string | null,
+  excludeClipIds: string | ReadonlySet<string> | null,
   playheadTicks: Ticks,
   markers: readonly TimelineMarker[] = []
 ): Ticks[] {
@@ -82,7 +99,14 @@ export function collectSnapTargets(
   }
   for (const track of tracks) {
     for (const clip of track.clips) {
-      if (clip.id === excludeClipId) continue;
+      if (
+        excludeClipIds !== null &&
+        (typeof excludeClipIds === 'string'
+          ? clip.id === excludeClipIds
+          : excludeClipIds.has(clip.id))
+      ) {
+        continue;
+      }
       targets.push(clip.timelineStartTicks);
       targets.push(clip.timelineStartTicks + clip.durationTicks);
     }

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AutosaveSnapshot } from '../contracts';
 import { useEditorStore } from '../shared';
-import { deserializeProject, serializeProject } from '../systems/core';
+import {
+  deserializeProject,
+  getProjectDirFromFilePath,
+  resolveProjectPaths,
+  serializeProject,
+} from '../systems/core';
 
 const AUTOSAVE_INTERVAL_MS = 60_000;
 
@@ -47,7 +52,10 @@ export function useAutosaveRecovery(): {
   const restoreRecovery = (): void => {
     if (!recoverySnapshot) return;
     try {
-      const project = deserializeProject(recoverySnapshot.projectJson);
+      const rawProject = deserializeProject(recoverySnapshot.projectJson);
+      const project = recoverySnapshot.projectFilePath
+        ? resolveProjectPaths(rawProject, getProjectDirFromFilePath(recoverySnapshot.projectFilePath))
+        : rawProject;
       const store = useEditorStore.getState();
       store.loadProjectState(project, recoverySnapshot.projectFilePath);
       // Keep recovered session marked dirty AND retain autosave until user saves or explicitly discards!

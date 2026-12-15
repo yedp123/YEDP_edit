@@ -18,6 +18,7 @@ import {
   makeSyntheticTitleMediaAsset,
   prewarmNextClipSlots,
 } from './decoderHandleHelpers';
+import { getOrLoadImageElement, syncSourcePreviewSlot } from './decoderSourceHelper';
 import {
   ActiveVideoLayer,
   DecoderSlot,
@@ -40,13 +41,7 @@ export class DecoderPool {
   private readonly imageCache = new Map<string, HTMLImageElement>();
 
   private getImageElement(url: string): HTMLImageElement {
-    let img = this.imageCache.get(url);
-    if (!img) {
-      img = new Image();
-      img.src = url;
-      this.imageCache.set(url, img);
-    }
-    return img;
+    return getOrLoadImageElement(this.imageCache, url);
   }
 
   private resolveClipLayer(opts: {
@@ -282,31 +277,15 @@ export class DecoderPool {
     proxyEnabled: boolean,
     playbackRate = 1
   ): { element: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement | null; ready: boolean } {
-    if (!asset) return { element: null, ready: false };
-    const url = resolveAssetMediaUrl(asset, proxyEnabled);
-    if (!url) return { element: null, ready: false };
-    if (asset.kind === 'image') {
-      const img = this.getImageElement(url);
-      return { element: img, ready: img.complete && img.naturalWidth > 0 };
-    }
-
-    const nowMs = performance.now();
-    const key = `src:${asset.id}`;
-    const slot = acquireDecoderSlot(this.slots, key, 'source', url, nowMs, new Set([key]));
-    for (const other of this.slots) {
-      if (other !== slot) {
-        other.video.muted = true;
-        if (!other.video.paused) other.video.pause();
-      }
-    }
-    const gain = asset.hasAudio ? 1 : null;
-    syncVideoSlotPlayback(slot, ticksToSeconds(sourceTicks), isPlaying, playbackRate, gain, nowMs);
-    const liveReady = slot.video.readyState >= 2 && !slot.isSeeking;
-    const heldCanvas = slot.hasCachedFrame ? slot.frameCache : null;
-    return {
-      element: liveReady ? slot.video : (heldCanvas ?? slot.video),
-      ready: liveReady || heldCanvas !== null,
-    };
+    return syncSourcePreviewSlot({
+      slots: this.slots,
+      imageCache: this.imageCache,
+      asset,
+      sourceTicks,
+      isPlaying,
+      proxyEnabled,
+      playbackRate,
+    });
   }
 
   pauseAll(): void {

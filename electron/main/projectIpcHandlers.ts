@@ -1,6 +1,9 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron';
 import * as fs from 'node:fs';
 import { AutosaveSnapshot } from '../../src/contracts/ipc-types';
+import { ProjectState } from '../../src/contracts/project-types';
+import { consolidateProjectAiMedia } from '../workers/aiMediaConsolidator';
+import { registerArchiveIpcHandlers } from './archiveIpcHandlers';
 import {
   clearAutosaveSnapshot,
   readAutosaveSnapshot,
@@ -103,4 +106,15 @@ export function registerProjectAndWindowIpcHandlers(getWindow: () => BrowserWind
   );
   ipcMain.handle('yedp:project:readAutosave', async () => readAutosaveSnapshot());
   ipcMain.handle('yedp:project:clearAutosave', async () => clearAutosaveSnapshot());
+  ipcMain.handle(
+    'yedp:project:consolidateAiMedia',
+    async (_ev, req: { project: ProjectState; targetProjectFilePath: string }) => {
+      const safePath = assertSafeProjectFilePath(req.targetProjectFilePath);
+      return await consolidateProjectAiMedia({
+        project: req.project,
+        targetProjectFilePath: safePath,
+      });
+    }
+  );
+  registerArchiveIpcHandlers(getWindow);
 }

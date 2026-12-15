@@ -59,17 +59,18 @@ describe('AI Clip Upscaler Worker & Core Variant Swap', () => {
     });
   });
 
-  it('saves upscaled clips into <projectDir>/Exports_AI/<clipName>_2x.mp4 or cacheRoot fallback', () => {
+  it('saves upscaled clips into <projectDir>/AI_Media/Upscaled or yedp-ai-staging fallback', () => {
     const projectOut = resolveUpscaleOutputPath(
       'Shot 01.mp4',
       '2x-fast',
       'E:\\Projects\\Demo\\demo.yedp.json',
       'E:\\Cache'
     );
-    expect(projectOut).toBe(path.join('E:\\Projects\\Demo', 'Exports_AI', 'Shot_01_2x.mp4'));
+    expect(projectOut).toBe(path.join('E:\\Projects\\Demo', 'AI_Media', 'Upscaled', 'Shot_01_2x.mp4'));
 
     const cacheOut = resolveUpscaleOutputPath('Shot 01.mp4', '4x-hq', null, 'E:\\Cache');
-    expect(cacheOut).toBe(path.join('E:\\Cache', 'Exports_AI', 'Shot_01_4x.mp4'));
+    expect(cacheOut).toContain(path.join('yedp-ai-staging', 'Upscaled'));
+    expect(cacheOut.endsWith('Shot_01_4x.mp4')).toBe(true);
   });
 
   it('swaps clip asset variant non-destructively with single-Undo and preserves trims & params', () => {

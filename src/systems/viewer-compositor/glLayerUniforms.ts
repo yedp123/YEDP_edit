@@ -1,4 +1,5 @@
 import { BlendMode, DEFAULT_COLOR_KEY, DEFAULT_GRADE } from '../../contracts';
+import { getLoadedCubeLut } from '../../shared';
 import { resolveEffectiveGrade } from '../color-grade';
 import { ActiveVideoLayer } from '../playback-engine';
 import { computeSpatialBaseSize } from './spatialConform';
@@ -147,6 +148,28 @@ export function bindCompositorLayerUniforms(opts: {
   gl.uniform1f(loc('u_deflicker'), g.deflicker ?? 0);
   gl.uniform1f(loc('u_frameSeed'), frameSeed ?? 0);
   gl.uniform1i(loc('u_isAdjustment'), layer.clip.isAdjustment ? 1 : 0);
+  const activeLut = !forceNeutralGrade ? getLoadedCubeLut(g.lutPath) : null;
+  if (activeLut) {
+    gl.uniform1f(loc('u_lutSize'), activeLut.size);
+    gl.uniform1f(loc('u_lutIntensity'), (g.lutIntensity ?? 100) / 100);
+    gl.uniform3f(
+      loc('u_lutDomainMin'),
+      activeLut.domainMin[0],
+      activeLut.domainMin[1],
+      activeLut.domainMin[2]
+    );
+    gl.uniform3f(
+      loc('u_lutDomainMax'),
+      activeLut.domainMax[0],
+      activeLut.domainMax[1],
+      activeLut.domainMax[2]
+    );
+  } else {
+    gl.uniform1f(loc('u_lutSize'), 0);
+    gl.uniform1f(loc('u_lutIntensity'), 0);
+    gl.uniform3f(loc('u_lutDomainMin'), 0, 0, 0);
+    gl.uniform3f(loc('u_lutDomainMax'), 1, 1, 1);
+  }
   gl.uniform1i(loc('u_transKind'), layer.transKindId ?? -1);
   gl.uniform1f(loc('u_transProg'), layer.transProg ?? 0);
   gl.uniform1i(loc('u_transIn'), layer.transIn ? 1 : 0);

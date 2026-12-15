@@ -28,6 +28,11 @@ function fnv1a64Hex(input: string): string {
   return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
 }
 
+function portableFileBasename(filePath: string): string {
+  const parts = filePath.split(/[\\/]/);
+  return parts[parts.length - 1] ?? filePath;
+}
+
 export function computeMorphCutCacheKey(opts: {
   readonly clipA: TimelineClip;
   readonly assetA: MediaAsset;
@@ -38,13 +43,19 @@ export function computeMorphCutCacheKey(opts: {
 }): string {
   const { clipA, assetA, clipB, assetB, transitionDurationTicks, fps } = opts;
   const payload = [
-    assetA.filePath,
+    assetA.id,
+    portableFileBasename(assetA.filePath),
+    assetA.fileSizeBytes,
+    assetA.mediaRev ?? 0,
     clipA.sourceInTicks,
     clipA.durationTicks,
     clipA.params.speed,
     clipA.params.reversed ? 1 : 0,
     JSON.stringify(clipA.params.grade),
-    assetB.filePath,
+    assetB.id,
+    portableFileBasename(assetB.filePath),
+    assetB.fileSizeBytes,
+    assetB.mediaRev ?? 0,
     clipB.sourceInTicks,
     clipB.durationTicks,
     clipB.params.speed,

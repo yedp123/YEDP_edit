@@ -14,6 +14,7 @@ import {
   parseDraggedAssetIds,
 } from '../../shared';
 import { EditorCommand, findAssetById } from '../core';
+import { GroupDragPreview } from './clipGroupDragHelper';
 import { CutSeamGhostBoxes } from './CutSeamGhostBoxes';
 import { TimelineClipItem } from './TimelineClipItem';
 import overlayStyles from './TimelineOverlays.module.css';
@@ -62,6 +63,7 @@ export function TimelineTrackLaneList({
     startPx: 0,
     endPx: 2800,
   });
+  const [groupDragPreview, setGroupDragPreview] = useState<GroupDragPreview | null>(null);
 
   useEffect(() => {
     const el = tracksScrollRef.current;
@@ -182,27 +184,46 @@ export function TimelineTrackLaneList({
                   <span className={overlayStyles.gapLabel}>Gap • Del to close</span>
                 </div>
               )}
-              {track.clips.map((clip) => (
-                <TimelineClipItem
-                  key={clip.id}
-                  clip={clip}
-                  trackKind={track.kind}
-                  trackLocked={track.locked}
-                  trackIndex={trackIdx}
-                  trackHeightPx={trackHeight}
-                  pxPerSec={pxPerSec}
-                  fps={project.sequence.fps}
-                  isSelected={selectedClipIds.includes(clip.id)}
-                  activeTool={activeTool}
-                  viewportStartPx={viewport.startPx}
-                  viewportEndPx={viewport.endPx}
-                  onContextMenuClip={(e, targetClip, kind) => {
-                    if (!track.locked) {
-                      onOpenClipMenu(e, targetClip, kind);
-                    }
-                  }}
-                />
-              ))}
+              {track.clips.map((clip) => {
+                const clipLeftPx = ticksToPx(clip.timelineStartTicks, pxPerSec);
+                const clipRightPx = clipLeftPx + Math.max(8, ticksToPx(clip.durationTicks, pxPerSec));
+                const isSelected = selectedClipIds.includes(clip.id);
+                const isMoving = groupDragPreview?.movingClipIds.has(clip.id) ?? false;
+                if (!isSelected && !isMoving && (clipRightPx < viewport.startPx || clipLeftPx > viewport.endPx)) {
+                  return null;
+                }
+                const dragOffset =
+                  isMoving && groupDragPreview
+                    ? {
+                        dxPx: groupDragPreview.dxPx,
+                        dyPx: groupDragPreview.dyByClipId.get(clip.id) ?? 0,
+                        overwrite: groupDragPreview.overwrite,
+                      }
+                    : null;
+                return (
+                  <TimelineClipItem
+                    key={clip.id}
+                    clip={clip}
+                    trackKind={track.kind}
+                    trackLocked={track.locked}
+                    trackIndex={trackIdx}
+                    trackHeightPx={trackHeight}
+                    pxPerSec={pxPerSec}
+                    fps={project.sequence.fps}
+                    isSelected={selectedClipIds.includes(clip.id)}
+                    activeTool={activeTool}
+                    viewportStartPx={viewport.startPx}
+                    viewportEndPx={viewport.endPx}
+                    dragOffset={dragOffset}
+                    setGroupDragPreview={setGroupDragPreview}
+                    onContextMenuClip={(e, targetClip, kind) => {
+                      if (!track.locked) {
+                        onOpenClipMenu(e, targetClip, kind);
+                      }
+                    }}
+                  />
+                );
+              })}
               {track.transitions.map((tr) => (
                 <TransitionPill
                   key={tr.id}

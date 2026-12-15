@@ -15,7 +15,11 @@ const TOOLS: readonly { readonly id: TimelineTool; readonly icon: string; readon
   { id: 'slip', icon: '↔', label: 'Slip Edit (Y / Alt+Shift+Drag)' },
 ];
 
-export function TimelineToolbar(): React.ReactElement {
+export function TimelineToolbar({
+  onZoomChange,
+}: {
+  readonly onZoomChange?: (nextZoom: number) => void;
+} = {}): React.ReactElement {
   const project = useEditorStore((s) => s.project);
   const activeTool = useEditorStore((s) => s.activeTool);
   const setActiveTool = useEditorStore((s) => s.setActiveTool);
@@ -231,8 +235,13 @@ export function TimelineToolbar(): React.ReactElement {
           type="range"
           min={0}
           max={100}
+          step={0.5}
           value={timelineZoom}
-          onChange={(e) => setTimelineZoom(Number(e.target.value))}
+          onChange={(e) => {
+            const next = Number(e.target.value);
+            if (onZoomChange) onZoomChange(next);
+            else setTimelineZoom(next);
+          }}
           onPointerUp={(e) => e.currentTarget.blur()}
         />
       </div>

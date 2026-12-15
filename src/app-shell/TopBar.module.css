@@ -23,6 +23,16 @@
   font-size: 12px;
   letter-spacing: 0.4px;
   justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.brandLogo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .brand span {

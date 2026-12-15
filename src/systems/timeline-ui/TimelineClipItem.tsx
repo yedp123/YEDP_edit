@@ -7,7 +7,7 @@ import {
   useEditorStore,
 } from '../../shared';
 import { isClipAudioCleaning, subscribeAudioCleanup } from '../audio-engine';
-import { ClipDragPreview } from './clipDragHelper';
+import { ClipVisualDragOffset, GroupDragPreview } from './clipGroupDragHelper';
 import { ClipFadesAndGainOverlay } from './ClipFadesAndGainOverlay';
 import { ClipKeyframeStrip } from './ClipKeyframeStrip';
 import { ClipLinkButton } from './ClipLinkButton';
@@ -38,6 +38,8 @@ interface TimelineClipItemProps {
   readonly activeTool: TimelineTool;
   readonly viewportStartPx: number;
   readonly viewportEndPx: number;
+  readonly dragOffset: ClipVisualDragOffset | null;
+  readonly setGroupDragPreview: (p: GroupDragPreview | null) => void;
   readonly onContextMenuClip: (
     e: React.MouseEvent<HTMLDivElement>,
     clip: TimelineClip,
@@ -57,6 +59,8 @@ export function TimelineClipItem({
   activeTool,
   viewportStartPx,
   viewportEndPx,
+  dragOffset,
+  setGroupDragPreview,
   onContextMenuClip,
 }: TimelineClipItemProps): React.ReactElement {
   const tracks = useEditorStore((s) => s.project.tracks);
@@ -74,7 +78,6 @@ export function TimelineClipItem({
   const previewCommand = useEditorStore((s) => s.previewCommand);
   const commitTransaction = useEditorStore((s) => s.commitTransaction);
 
-  const [dragPreview, setDragPreview] = useState<ClipDragPreview | null>(null);
   const [isCleaning, setIsCleaning] = useState(() => isClipAudioCleaning(clip.id));
   const [isUpscaling, setIsUpscaling] = useState(() => isClipUpscaling(clip.id));
 
@@ -106,7 +109,7 @@ export function TimelineClipItem({
     linkEnabled,
     selectedClipIds,
     selectClips,
-    setDragPreview,
+    setGroupDragPreview,
     dispatch,
     beginTransaction,
     previewCommand,
@@ -120,7 +123,7 @@ export function TimelineClipItem({
     clip.title ? titleStyles.titleClip : '',
     clip.isAdjustment ? styles.adjClip : '',
     isSelected ? styles.clipSelected : '',
-    dragPreview?.overwrite ? styles.clipOverwrite : '',
+    dragOffset?.overwrite ? styles.clipOverwrite : '',
     trackLocked ? styles.clipLocked : isBlade ? styles.bladeCursor : '',
   ]
     .filter(Boolean)
@@ -132,11 +135,11 @@ export function TimelineClipItem({
       style={{
         left,
         width,
-        transform: dragPreview
-          ? `translate(${dragPreview.dxPx}px, ${dragPreview.dyPx}px)`
+        transform: dragOffset
+          ? `translate(${dragOffset.dxPx}px, ${dragOffset.dyPx}px)`
           : undefined,
-        zIndex: dragPreview ? 5 : undefined,
-        opacity: dragPreview ? 0.9 : undefined,
+        zIndex: dragOffset ? 5 : undefined,
+        opacity: dragOffset ? 0.9 : undefined,
       }}
       onClick={(e) => handleClipItemClick(e, ptrCtx)}
       onPointerDown={(e) => startClipBodyDrag(e, ptrCtx)}
@@ -203,11 +206,13 @@ export function TimelineClipItem({
             muted={clip.params.audio.muted}
             widthPx={width}
             heightPx={Math.max(24, trackHeightPx - 10)}
+            visibleStartPx={Math.max(0, viewportStartPx - left)}
+            visibleEndPx={Math.min(width, viewportEndPx - left)}
             projectFilePath={projectFilePath}
           />
           <span className={styles.audioTitle}>{clip.name}</span>
           {!isBlade && !trackLocked && <ClipLinkButton clip={clip} trackKind={trackKind} />}
-          {dragPreview?.overwrite && <span className={styles.overwriteBadge}>OVERWRITE</span>}
+          {dragOffset?.overwrite && <span className={styles.overwriteBadge}>OVERWRITE</span>}
           {isCleaning && <span className={styles.cleanSpinner} title="Cleaning audio..." />}
         </div>
       ) : (
@@ -237,9 +242,14 @@ export function TimelineClipItem({
           </span>
           <ClipTakeBadge clip={clip} trackLocked={trackLocked} />
           {!isBlade && !trackLocked && <ClipLinkButton clip={clip} trackKind={trackKind} />}
-          {dragPreview?.overwrite && <span className={styles.overwriteBadge}>OVERWRITE</span>}
+          {dragOffset?.overwrite && <span className={styles.overwriteBadge}>OVERWRITE</span>}
           {clip.originalAssetId && clip.assetId !== clip.originalAssetId && (
-            <span className={styles.aiBadge} title="AI Upscaled Variant Active">
+            <span
+              className={styles.aiBadge}
+              title={`AI Active: ${
+                clip.upscaledVariants?.find((v) => v.assetId === clip.assetId)?.label ?? 'Variant'
+              }`}
+            >
               AI
             </span>
           )}

@@ -9,7 +9,8 @@
 
 ### Timeline & Non-Linear Editing
 - **Exact Integer Time (`Ticks`)**: Frame-accurate timeline math (`705,600,000` ticks/sec) with zero 1-frame gaps or NTSC drift.
-- **Multi-Track Editing**: Linked Video/Audio tracks, Select, Blade (`S` / `Ctrl+K`), Trim, Ripple Delete, Slip (`Y`), Rolling Edit (`Alt+Drag`), Snapping, Markers, and Alternate Clip Takes (`[v1 ▾]`).
+- **Multi-Track Editing**: Linked Video/Audio tracks, Multi-Clip (Video + Audio) Synchronized Group Move, Track Renaming, Deep Audio/Frame Zoom (`200 peaks/s` viewport-culled waveforms), Select, Blade (`S` / `Ctrl+K`), Trim, Ripple Delete, Slip (`Y`), Rolling Edit (`Alt+Drag`), Snapping, Markers, and Alternate Clip Takes (`[v1 ▾]`).
+- **Project Organization, Replace Footage & Archiving**: Nested project folders with two-tier color labels, Bin sorting, `Reveal in Project Panel`, Replace Footage with impact analysis & AI recalculation, unified `AI_Media/` portable relative project storage, and `File -> Archive Project...` bundling source media, `AI_Media/`, and cache.
 - **Source Monitor Sub-Clips**: Set `I`/`O` points in Source Monitor and Insert/Overwrite directly to the timeline.
 - **Speed & Keyframes**: Smooth speed ramps with easing presets, reverse playback, freeze frames (`Shift+F`), and property keyframe animation.
 - **Rich Text & Titles**: System font support, outline, drop shadow, glow, pill backgrounds, and inline on-canvas editing.
@@ -17,7 +18,7 @@
 ### WebGL2 Compositor & Color Grading
 - **Real-Time GPU Pipeline**: 2D Transform, Crop, Opacity, Blend Modes (`Normal`, `Screen`, `Multiply`, `Overlay`), Adjustment Layers, and Film Finisher (Grain, Halation, Deflicker).
 - **Multi-Mask Stack & Color Key**: Rectangle, Ellipse, Polygon, Lasso, and Magic Color Key with animated mask keyframes.
-- **OKLab Color Grading & Scopes**: Exposure, Contrast, Saturation, Temperature/Tint, Split-Toning, RGB Parade / Luma / Histogram scopes, and `33×33×33` `.cube` 3D LUT export.
+- **OKLab Color Grading, `.cube` LUTs & Scopes**: Exposure, Contrast, Saturation, Temperature/Tint, Split-Toning, `.cube` 3D LUT import & `33×33×33` `.cube` LUT export with full GPU/Snapshot/Export parity, plus RGB Parade / Luma / Histogram scopes.
 - **Integrated Shot Matcher**: Reference/Target Split-Wipe comparison and Web Worker perceptual color solver with single-Undo Batch Match.
 
 ### Audio Engine & Voice Processing

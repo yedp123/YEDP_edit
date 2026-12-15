@@ -50,8 +50,8 @@ describe('Step 7B-1: Proportional Zoom, Marquee Intersection & Magnetic Gap Clos
     expect(backZoom).toBe(50);
 
     const shortMin = computeMinPxPerSec(15 * TICKS_PER_SECOND, 900);
-    expect(shortMin).toBe(16);
-    expect(zoomToPxPerSec(100, shortMin)).toBe(240);
+    expect(shortMin).toBe(6);
+    expect(zoomToPxPerSec(100, shortMin)).toBeCloseTo(2400, 3);
   });
 
   it('finds intersecting clips accurately under MarqueeOverlay across tracks', () => {

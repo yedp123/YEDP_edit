@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { PanelErrorBoundary, ResizableSplitter, registerSeamFinderHandler, useEditorStore } from '../shared';
-import { VuMeter } from '../systems/audio-engine';
+import {
+  PanelErrorBoundary,
+  ResizableSplitter,
+  registerAudioCleanupHandler,
+  registerSeamFinderHandler,
+  useEditorStore,
+} from '../shared';
+import { VuMeter, requestClipAudioCleanup } from '../systems/audio-engine';
 import { InspectorPanel } from '../systems/inspector';
 import { transportClock } from '../systems/playback-engine';
 import { ProjectAssetsPanel } from '../systems/project-assets';
@@ -14,6 +20,7 @@ import { TopBar } from './TopBar';
 import { useAutosaveRecovery } from './useAutosaveRecovery';
 
 registerSeamFinderHandler(findSeamlessCutForPair);
+registerAudioCleanupHandler(requestClipAudioCleanup);
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -27,6 +34,9 @@ export function App(): React.ReactElement {
   const [leftWidth, setLeftWidth] = useState(245);
   const [rightWidth, setRightWidth] = useState(285);
   const [timelineHeight, setTimelineHeight] = useState(265);
+  const maxTimelineHeight =
+    typeof window !== 'undefined' ? Math.max(480, window.innerHeight - 130) : 900;
+  const effectiveTimelineHeight = clamp(timelineHeight, 170, maxTimelineHeight);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const { recoverySnapshot, restoreRecovery, discardRecovery } = useAutosaveRecovery();
@@ -46,7 +56,7 @@ export function App(): React.ReactElement {
   return (
     <div
       className={styles.app}
-      style={{ gridTemplateRows: `58px 1fr 4px ${timelineHeight}px` }}
+      style={{ gridTemplateRows: `58px 1fr 4px ${effectiveTimelineHeight}px` }}
     >
       <TopBar
         showCommandPalette={showCommandPalette}
@@ -89,7 +99,7 @@ export function App(): React.ReactElement {
       <ResizableSplitter
         orientation="horizontal"
         ariaLabel="Resize Timeline"
-        onDelta={(dy) => setTimelineHeight((h) => clamp(h - dy, 170, 480))}
+        onDelta={(dy) => setTimelineHeight((h) => clamp(h - dy, 170, maxTimelineHeight))}
       />
 
       <PanelErrorBoundary systemName="Timeline">

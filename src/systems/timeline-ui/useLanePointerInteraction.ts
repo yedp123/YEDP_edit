@@ -4,10 +4,12 @@ import { transportClock } from '../playback-engine';
 import { MarqueeRect, computeMarqueeIntersectingClipIds } from './MarqueeOverlay';
 import { createEdgeAutoScroller } from './timelineAutoScroll';
 import { TrackGapRange, findGapAtTrackTicks, pxToTicks } from './timelineGeometry';
+import { expandMarqueeWithLinked } from './timelineLinkHelpers';
 
 export function useLanePointerInteraction(opts: {
   project: ProjectState;
   pxPerSec: number;
+  linkEnabled: boolean;
   tracksScrollRef: React.RefObject<HTMLDivElement | null>;
   tracksCanvasRef: React.RefObject<HTMLDivElement | null>;
   selectClips: (ids: readonly string[]) => void;
@@ -66,11 +68,12 @@ export function useLanePointerInteraction(opts: {
         window.removeEventListener('pointercancel', onUp);
         setMarqueeRect(null);
         if (latestRect.width >= 4 || latestRect.height >= 4) {
-          const hits = computeMarqueeIntersectingClipIds(
+          const rawHits = computeMarqueeIntersectingClipIds(
             opts.project.tracks,
             latestRect,
             opts.pxPerSec
           );
+          const hits = expandMarqueeWithLinked(opts.project.tracks, rawHits, opts.linkEnabled);
           opts.selectClips(hits);
           opts.setSelectedGap(null);
           opts.setSelectedMarkerId(null);

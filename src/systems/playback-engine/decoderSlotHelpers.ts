@@ -51,7 +51,8 @@ export function resolveAssetMediaUrl(asset: MediaAsset, proxyEnabled: boolean): 
   if (asset.isOffline) return null;
   const chosen = proxyEnabled && asset.proxyPath ? asset.proxyPath : asset.filePath;
   if (!chosen || chosen.startsWith('mock://')) return null;
-  return pathToMediaUrl(chosen);
+  const base = pathToMediaUrl(chosen);
+  return `${base}?rev=${asset.fileSizeBytes}_${asset.mediaRev ?? 0}`;
 }
 
 export function areClipsContiguousSplit(

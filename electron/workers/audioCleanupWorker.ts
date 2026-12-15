@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AudioCleanupRequest, AudioCleanupResult } from '../../src/contracts/ipc-types';
 import { processWatchdog } from '../main/processWatchdog';
+import { resolveProjectAiMediaDir } from '../main/projectMediaPaths';
 import { getFfmpegPath, getModelSearchDirs, getModelsDir, pathToMediaUrl } from './binaryLookup';
 import { runTrackedCommand } from './jobManager';
 import { atomicDownloadModel } from './modelDownloadHelper';
@@ -147,7 +148,7 @@ export async function runAudioCleanup(req: AudioCleanupRequest): Promise<AudioCl
     modelPath
   );
 
-  const audioDir = path.join(req.cacheRoot, 'audio');
+  const audioDir = resolveProjectAiMediaDir(req.projectFilePath, 'Audio_Cleaned');
   await fs.promises.mkdir(audioDir, { recursive: true });
   const cleanedPath = path.join(audioDir, `clean_${hash}.wav`);
 

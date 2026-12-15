@@ -61,3 +61,28 @@ vec3 oklabToLinearRgb(vec3 lab) {
   ));
 }
 `;
+
+export const SHADER_LUT_MATH = `
+uniform sampler2D u_lutTex;
+uniform float u_lutSize;
+uniform float u_lutIntensity;
+uniform vec3 u_lutDomainMin;
+uniform vec3 u_lutDomainMax;
+
+vec3 applyCubeLutStrip(vec3 srgb) {
+  if (u_lutIntensity <= 0.0001 || u_lutSize < 2.0) return srgb;
+  vec3 c = clamp((srgb - u_lutDomainMin) / max(vec3(0.0001), u_lutDomainMax - u_lutDomainMin), 0.0, 1.0);
+  float maxIdx = u_lutSize - 1.0;
+  float bPos = c.b * maxIdx;
+  float b0 = floor(bPos);
+  float b1 = min(maxIdx, b0 + 1.0);
+  float bf = bPos - b0;
+  float rUv = (c.r * maxIdx + 0.5) / (u_lutSize * u_lutSize);
+  float gUv = (c.g * maxIdx + 0.5) / u_lutSize;
+  float u0 = b0 / u_lutSize + rUv;
+  float u1 = b1 / u_lutSize + rUv;
+  vec3 col0 = texture(u_lutTex, vec2(u0, gUv)).rgb;
+  vec3 col1 = texture(u_lutTex, vec2(u1, gUv)).rgb;
+  return mix(srgb, mix(col0, col1, bf), clamp(u_lutIntensity, 0.0, 1.0));
+}
+`;

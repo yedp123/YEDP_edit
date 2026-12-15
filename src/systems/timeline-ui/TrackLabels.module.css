@@ -1,0 +1,143 @@
+.trackLabels {
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  padding-bottom: 14px;
+}
+
+.trackLabels::-webkit-scrollbar {
+  display: none;
+}
+
+.rulerSpacer {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: var(--panel);
+  height: 26px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.addTrackBtn {
+  border: 1px solid #353942;
+  background: #25282e;
+  color: #aeb4be;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addTrackBtn:hover {
+  background: #323742;
+  color: #fff;
+}
+
+.trackLabel {
+  position: relative;
+  height: 48px;
+  border-bottom: 1px solid var(--line-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 7px;
+  font-size: 10px;
+  color: #8e929a;
+  cursor: pointer;
+}
+
+.trackLabelTarget {
+  background: rgba(59, 130, 246, 0.14);
+  color: #e2ebff;
+  box-shadow: inset 3px 0 0 #3b82f6;
+}
+
+.trackResizeHandle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  cursor: ns-resize;
+  z-index: 2;
+}
+
+.trackResizeHandle:hover {
+  background: rgba(91, 140, 255, 0.38);
+}
+
+.trackName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.trackRenameInput {
+  flex: 1;
+  min-width: 0;
+  background: #14161a;
+  color: #f1f5f9;
+  border: 1px solid #3b82f6;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 4px;
+  outline: none;
+}
+
+.trackBtns {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.flagBtn {
+  border: 0;
+  background: #282b30;
+  color: #9ea3ac;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  font-size: 9px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.flagBtn:hover {
+  color: #fff;
+}
+
+.flagOff {
+  opacity: 0.4;
+}
+
+.flagWarn {
+  background: #693636;
+  color: #fff;
+}
+
+.flagAccent {
+  background: #314975;
+  color: #fff;
+}
+
+.seamBar {
+  height: 3px;
+  background: linear-gradient(90deg, rgba(91, 140, 255, 0.35), rgba(56, 189, 248, 0.25));
+  border-top: 1px solid rgba(91, 140, 255, 0.4);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.65);
+}

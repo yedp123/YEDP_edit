@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type {
   AiMaskGenerateRequest,
+  ArchiveProjectOptions,
+  ArchiveProjectRequest,
   AudioCleanupRequest,
   AudioWavCacheRequest,
   AutosaveSnapshot,
@@ -51,6 +53,16 @@ const bridge: YedpBridge = {
       ipcRenderer.invoke('yedp:project:writeAutosave', snapshot),
     readAutosave: () => ipcRenderer.invoke('yedp:project:readAutosave'),
     clearAutosave: () => ipcRenderer.invoke('yedp:project:clearAutosave'),
+    consolidateAiMedia: (req: { readonly project: unknown; readonly targetProjectFilePath: string }) =>
+      ipcRenderer.invoke('yedp:project:consolidateAiMedia', req),
+    chooseArchiveDir: () => ipcRenderer.invoke('yedp:project:chooseArchiveDir'),
+    analyzeArchive: (req: {
+      readonly project: unknown;
+      readonly projectFilePath: string | null;
+      readonly options: Pick<ArchiveProjectOptions, 'includeUnusedAssets' | 'includeCache'>;
+    }) => ipcRenderer.invoke('yedp:project:analyzeArchive', req),
+    archiveProject: (req: ArchiveProjectRequest) =>
+      ipcRenderer.invoke('yedp:project:archiveProject', req),
   },
   media: {
     openImportDialog: () => ipcRenderer.invoke('yedp:media:openImportDialog'),
@@ -110,6 +122,10 @@ const bridge: YedpBridge = {
       ipcRenderer.invoke('yedp:export:savePngSnapshot', defaultName, pngBytes),
     saveCubeLut: (defaultName: string, cubeText: string) =>
       ipcRenderer.invoke('yedp:export:saveCubeLut', defaultName, cubeText),
+    importCubeLut: (projectFilePath: string | null) =>
+      ipcRenderer.invoke('yedp:export:importCubeLut', projectFilePath),
+    readCubeLutFile: (lutPath: string) =>
+      ipcRenderer.invoke('yedp:export:readCubeLutFile', lutPath),
     saveSrtFile: (defaultName: string, srtText: string) =>
       ipcRenderer.invoke('yedp:export:saveSrtFile', defaultName, srtText),
     onProgress: (cb: (ev: ExportProgressEvent) => void) => {

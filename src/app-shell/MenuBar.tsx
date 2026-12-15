@@ -11,6 +11,7 @@ interface MenuBarProps {
   readonly onOpenSequenceSettings: () => void;
   readonly onOpenAutoReframe: () => void;
   readonly onOpenCacheSettings: () => void;
+  readonly onOpenArchiveProject: () => void;
   readonly onOpenExport: () => void;
   readonly onOpenCommandPalette: () => void;
   readonly onOpenShortcuts: () => void;
@@ -20,6 +21,7 @@ export function MenuBar({
   onOpenSequenceSettings,
   onOpenAutoReframe,
   onOpenCacheSettings,
+  onOpenArchiveProject,
   onOpenExport,
   onOpenCommandPalette,
   onOpenShortcuts,
@@ -132,6 +134,17 @@ export function MenuBar({
               }}
             >
               Save As... (Ctrl+Shift+S)
+            </button>
+            <div className={styles.divider} />
+            <button
+              type="button"
+              disabled={!bridge}
+              onClick={() => {
+                setOpenMenu(null);
+                onOpenArchiveProject();
+              }}
+            >
+              Archive Project...
             </button>
           </div>
         )}

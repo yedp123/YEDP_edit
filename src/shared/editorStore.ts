@@ -35,6 +35,7 @@ export interface EditorStoreState {
   readonly wipePosition: number;
   readonly eyedropperClipId: string | null;
   readonly selectedMaskId: string | null;
+  readonly revealAssetRequest: { readonly assetId: string; readonly nonce: number } | null;
   readonly sourceMarksByAsset: Record<
     string,
     { readonly inTicks: Ticks | null; readonly outTicks: Ticks | null }
@@ -68,6 +69,7 @@ export interface EditorStoreState {
   readonly setWipePosition: (pos: number) => void;
   readonly setEyedropperClipId: (clipId: string | null) => void;
   readonly setSelectedMaskId: (maskId: string | null) => void;
+  readonly requestRevealAsset: (assetId: string) => void;
   readonly setSourceAssetMark: (
     assetId: string,
     patch: { readonly inTicks?: Ticks | null; readonly outTicks?: Ticks | null }
@@ -114,6 +116,7 @@ export const useEditorStore = create<EditorStoreState>((set) => {
     wipePosition: 0.5,
     eyedropperClipId: null,
     selectedMaskId: null,
+    revealAssetRequest: null,
     sourceMarksByAsset: {},
 
     dispatch: (cmd) => {
@@ -211,6 +214,10 @@ export const useEditorStore = create<EditorStoreState>((set) => {
     setWipePosition: (pos) => set({ wipePosition: Math.max(0.02, Math.min(0.98, pos)) }),
     setEyedropperClipId: (eyedropperClipId) => set({ eyedropperClipId }),
     setSelectedMaskId: (selectedMaskId) => set({ selectedMaskId }),
+    requestRevealAsset: (assetId) =>
+      set((s) => ({
+        revealAssetRequest: { assetId, nonce: (s.revealAssetRequest?.nonce ?? 0) + 1 },
+      })),
     setSourceAssetMark: (assetId, patch) =>
       set((s) => {
         const prev = s.sourceMarksByAsset[assetId] ?? { inTicks: null, outTicks: null };

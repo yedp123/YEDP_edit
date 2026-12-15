@@ -71,13 +71,13 @@ export function createGlobalShortcutHandler(actions: {
       requestGuardedAction(() => void openProjectFromDisk());
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && keyLower === 'z') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (keyLower === 'z' || e.code === 'KeyZ')) {
       e.preventDefault();
       if (e.shiftKey) actions.redo();
       else actions.undo();
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && keyLower === 'y') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (keyLower === 'y' || e.code === 'KeyY')) {
       e.preventDefault();
       actions.redo();
       return;
@@ -164,28 +164,28 @@ export function createGlobalShortcutHandler(actions: {
           outPointTicks: transportClock.getPlayheadTicks(),
         });
       }
-    } else if (e.key === 'j' || e.key === 'J') {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && (e.key === 'j' || e.key === 'J')) {
       e.preventDefault();
       activeClock().shuttleBackward();
-    } else if (e.key === 'k' || e.key === 'K') {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
       e.preventDefault();
       activeClock().pause();
-    } else if (e.key === 'l' || e.key === 'L') {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && (e.key === 'l' || e.key === 'L')) {
       e.preventDefault();
       activeClock().shuttleForward();
-    } else if (e.key === 'Home') {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Home') {
       if (isRangeSliderTarget(e.target)) return;
       e.preventDefault();
       activeClock().seekToStart();
-    } else if (e.key === 'End') {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'End') {
       if (isRangeSliderTarget(e.target)) return;
       e.preventDefault();
       activeClock().seekToEnd();
-    } else if (e.key === 'ArrowLeft') {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'ArrowLeft') {
       if (isRangeSliderTarget(e.target)) return;
       e.preventDefault();
       activeClock().stepFrames(-1);
-    } else if (e.key === 'ArrowRight') {
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'ArrowRight') {
       if (isRangeSliderTarget(e.target)) return;
       e.preventDefault();
       activeClock().stepFrames(1);

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { MediaAsset, ProjectState, TimelineClip, WorkflowTab, ticksToFrames } from '../../contracts';
-import { ComparisonMode, ViewerMode, hasScopeSubscribers, publishScopeFrame } from '../../shared';
+import { ComparisonMode, ViewerMode } from '../../shared';
 import { evaluateClipParamsAtTicks, findAssetById, findClipLocation } from '../core';
 import {
   audioPlaybackSync,
@@ -19,6 +19,12 @@ import { resolveLayerTransitionState } from './glProgramHelpers';
 import { loadReferencePreviewFrame } from './referenceFrameLoader';
 import { getCachedTitleCanvas } from './titleTextureRenderer';
 import { setLastProgramPlayheadTicks } from './sourceSubclipAction';
+import {
+  buildProgramIdleKey,
+  buildReferenceFrameKey,
+  buildSourceIdleKey,
+  publishViewerScopeSample,
+} from './viewerIdleKeyHelpers';
 import { WebGL2Compositor } from './webglCompositor';
 
 function findPreviousClipOnTrack(project: ProjectState, clip: TimelineClip): TimelineClip | null {
@@ -103,11 +109,17 @@ export function useViewerRenderLoop(opts: {
             proxyEnabled,
             srcSnap.playbackRate
           );
-          const srcMediaTime =
-            element instanceof HTMLVideoElement ? element.currentTime.toFixed(4) : 'static';
-          const srcIdleKey = !srcSnap.isPlaying
-            ? `${srcSnap.playheadTicks}|${ready ? 1 : 0}|${srcMediaTime}|${outW}x${outH}|${canvas.width}x${canvas.height}`
-            : '';
+          const srcIdleKey = buildSourceIdleKey({
+            playheadTicks: srcSnap.playheadTicks,
+            isPlaying: srcSnap.isPlaying,
+            ready,
+            element,
+            previewAsset,
+            outW,
+            outH,
+            canvasW: canvas.width,
+            canvasH: canvas.height,
+          });
           if (!srcSnap.isPlaying && srcIdleKey === lastIdleSourceKey) {
             rafId = requestAnimationFrame(renderLoop);
             return;
@@ -172,33 +184,20 @@ export function useViewerRenderLoop(opts: {
           );
 
           const live = liveRefs.current;
-          const scopeActive = hasScopeSubscribers();
-          const progIdleKey = !snap.isPlaying
-            ? [
-                snap.playheadTicks,
-                seqW,
-                seqH,
-                canvas.width,
-                canvas.height,
-                live.activeTab,
-                live.comparisonMode,
-                live.wipePosition.toFixed(4),
-                live.eyedropperClipId ?? '',
-                refCanvasRef.current ? 1 : 0,
-                scopeActive ? 1 : 0,
-                rawLayers
-                  .map((l) => {
-                    const vt =
-                      l.element instanceof HTMLVideoElement ? l.element.currentTime.toFixed(4) : 's';
-                    const mt =
-                      l.maskElement instanceof HTMLVideoElement
-                        ? l.maskElement.currentTime.toFixed(4)
-                        : 'm';
-                    return `${l.clip.id}:${l.ready ? 1 : 0}:${vt}:${mt}`;
-                  })
-                  .join(','),
-              ].join('|')
-            : '';
+          const progIdleKey = buildProgramIdleKey({
+            playheadTicks: snap.playheadTicks,
+            isPlaying: snap.isPlaying,
+            seqW,
+            seqH,
+            canvasW: canvas.width,
+            canvasH: canvas.height,
+            activeTab: live.activeTab,
+            comparisonMode: live.comparisonMode,
+            wipePosition: live.wipePosition,
+            eyedropperClipId: live.eyedropperClipId,
+            hasRefCanvas: Boolean(refCanvasRef.current),
+            rawLayers,
+          });
 
           if (!snap.isPlaying && progIdleKey === lastIdleProgramKey) {
             rafId = requestAnimationFrame(renderLoop);
@@ -278,23 +277,7 @@ export function useViewerRenderLoop(opts: {
               lastIdleProgramKey = progIdleKey;
             }
           }
-          if (hasScopeSubscribers()) {
-            const now = performance.now();
-            if (now - lastScopeMsRef.current >= 90) {
-              lastScopeMsRef.current = now;
-              if (!scopeCanvasRef.current) {
-                scopeCanvasRef.current = document.createElement('canvas');
-                scopeCanvasRef.current.width = 128;
-                scopeCanvasRef.current.height = 72;
-              }
-              const sCtx = scopeCanvasRef.current.getContext('2d', { willReadFrequently: true });
-              if (sCtx) {
-                sCtx.drawImage(canvas, 0, 0, 128, 72);
-                const img = sCtx.getImageData(0, 0, 128, 72);
-                publishScopeFrame({ width: 128, height: 72, data: img.data });
-              }
-            }
-          }
+          publishViewerScopeSample(canvas, scopeCanvasRef, lastScopeMsRef);
         }
       }
       rafId = requestAnimationFrame(renderLoop);
@@ -314,10 +297,17 @@ export function useViewerRenderLoop(opts: {
       ? findAssetById(project, sm.referenceAssetId)
       : project.assets.find((a) => a.hasVideo || a.kind === 'image') ?? null;
 
-  const refKey =
-    activeTab === 'shot-matcher' && viewerMode === 'program' && selectedClip && refAsset
-      ? `${refAsset.id}|${refAsset.filePath}|${refAsset.proxyPath ?? ''}|${refLoc?.clip.id ?? ''}|${refLoc?.clip.sourceInTicks ?? 0}|${refLoc?.clip.durationTicks ?? 0}|${proxyEnabled ? 1 : 0}`
-      : '';
+  const refKey = buildReferenceFrameKey({
+    activeTab,
+    viewerMode,
+    hasSelectedClip: Boolean(selectedClip),
+    refAsset,
+    refClipId: refLoc?.clip.id ?? null,
+    refSourceInTicks: refLoc?.clip.sourceInTicks ?? 0,
+    refDurationTicks: refLoc?.clip.durationTicks ?? 0,
+    proxyEnabled,
+    project,
+  });
 
   useEffect(() => {
     if (!refKey || !refAsset) {

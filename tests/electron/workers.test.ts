@@ -103,11 +103,11 @@ describe('probeWorker parsing & VFR detection', () => {
 
 describe('waveformWorker & binaryLookup helpers', () => {
   it('downsamples 16-bit PCM buffers into normalized [0..1] peaks', () => {
-    const buf = Buffer.alloc(320); // 160 samples -> 2 buckets of 80 samples
+    const buf = Buffer.alloc(320); // 160 samples -> 4 buckets of 40 samples (200 peaks/sec)
     buf.writeInt16LE(16384, 0); // ~0.5
     buf.writeInt16LE(-32768, 160); // 1.0
     const peaks = downsamplePcmPeaks([buf]);
-    expect(peaks).toEqual([0.5, 1]);
+    expect(peaks).toEqual([0.5, 0, 1, 0]);
   });
 
   it('produces deterministic media URLs and cache keys', () => {

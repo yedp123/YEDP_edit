@@ -31,6 +31,10 @@ import { CreateTitleClipCommand, UpdateClipTitleCommand } from './titleReducers'
 import { KeyframeCommand } from './keyframeReducers';
 import { ApplyStemSplitCommand } from './stemSplitReducer';
 import { AutoReframeSequenceCommand } from './autoReframeReducer';
+import { MoveFolderCommand, SetFolderColorCommand } from './folderReducers';
+import { ReplaceAssetCommand } from './assetReplaceReducer';
+import { RemapProjectFilePathsCommand } from './projectPathResolver';
+import { MoveClipsCommand } from './timelineGroupMoveReducer';
 
 export type EditorCommand =
   | { readonly type: 'renameProject'; readonly projectName: string }
@@ -88,7 +92,7 @@ export type EditorCommand =
       readonly cleanedAudioPath?: string | null;
       readonly thumbnailPath?: string | null;
     }
-  | { readonly type: 'clearProjectCachePaths' }
+  | { readonly type: 'clearProjectCachePaths'; readonly cacheRoot?: string }
   | {
       readonly type: 'placeClip';
       readonly clipId: string;
@@ -268,4 +272,9 @@ export type EditorCommand =
   | StripSilenceRangesCommand
   | KeyframeCommand
   | ApplyStemSplitCommand
-  | AutoReframeSequenceCommand;
+  | AutoReframeSequenceCommand
+  | MoveClipsCommand
+  | MoveFolderCommand
+  | SetFolderColorCommand
+  | ReplaceAssetCommand
+  | RemapProjectFilePathsCommand;

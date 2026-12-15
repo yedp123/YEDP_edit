@@ -11,6 +11,13 @@ import {
 const MAX_CONCURRENT_RAM_DECODES = 2;
 const DECODE_FAILURE_COOLDOWN_MS = 15_000;
 
+export function buildAudioBufferCacheKey(
+  filePath: string,
+  asset: Pick<MediaAsset, 'fileSizeBytes' | 'mediaRev'>
+): string {
+  return `${filePath}::${asset.fileSizeBytes}::${asset.mediaRev ?? 0}`;
+}
+
 export class WebAudioBufferCache {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly bufferLastUsed = new Map<string, number>();
@@ -18,16 +25,16 @@ export class WebAudioBufferCache {
   private readonly loadingPaths = new Set<string>();
   private readonly failedPaths = new Map<string, number>();
 
-  has(filePath: string): boolean {
-    return this.buffers.has(filePath);
+  has(cacheKey: string): boolean {
+    return this.buffers.has(cacheKey);
   }
 
-  get(filePath: string): AudioBuffer | undefined {
-    return this.buffers.get(filePath);
+  get(cacheKey: string): AudioBuffer | undefined {
+    return this.buffers.get(cacheKey);
   }
 
-  touch(filePath: string, nowMs: number): void {
-    this.bufferLastUsed.set(filePath, nowMs);
+  touch(cacheKey: string, nowMs: number): void {
+    this.bufferLastUsed.set(cacheKey, nowMs);
   }
 
   clear(): void {
@@ -73,16 +80,17 @@ export class WebAudioBufferCache {
     if (isCacheGenerationSuspended()) return;
     if (!asset.hasAudio || asset.isOffline || asset.filePath.startsWith('mock://')) return;
     if (asset.durationTicks > MAX_RAM_AUDIO_ASSET_TICKS) return;
-    if (this.buffers.has(effectivePath) || this.loadingPaths.has(effectivePath)) return;
+    const cacheKey = buildAudioBufferCacheKey(effectivePath, asset);
+    if (this.buffers.has(cacheKey) || this.loadingPaths.has(cacheKey)) return;
     if (this.loadingPaths.size >= MAX_CONCURRENT_RAM_DECODES) return;
-    const failedAt = this.failedPaths.get(effectivePath);
+    const failedAt = this.failedPaths.get(cacheKey);
     if (failedAt !== undefined && Date.now() - failedAt < DECODE_FAILURE_COOLDOWN_MS) return;
 
     const bridge = window.yedpBridge;
     const audioCtx = getLiveAudioContext();
     if (!bridge || !audioCtx) return;
 
-    this.loadingPaths.add(effectivePath);
+    this.loadingPaths.add(cacheKey);
     void (async () => {
       try {
         let mediaUrl: string;
@@ -105,17 +113,17 @@ export class WebAudioBufferCache {
         const arrayBuf = await resp.arrayBuffer();
         const decoded = await audioCtx.decodeAudioData(arrayBuf);
         if (!isCacheGenerationSuspended()) {
-          this.failedPaths.delete(effectivePath);
-          this.buffers.set(effectivePath, decoded);
-          this.bufferLastUsed.set(effectivePath, performance.now());
-          this.evictExcessBuffers(new Set([effectivePath]));
+          this.failedPaths.delete(cacheKey);
+          this.buffers.set(cacheKey, decoded);
+          this.bufferLastUsed.set(cacheKey, performance.now());
+          this.evictExcessBuffers(new Set([cacheKey]));
         }
       } catch {
         if (!isCacheGenerationSuspended()) {
-          this.failedPaths.set(effectivePath, Date.now());
+          this.failedPaths.set(cacheKey, Date.now());
         }
       } finally {
-        this.loadingPaths.delete(effectivePath);
+        this.loadingPaths.delete(cacheKey);
       }
     })();
   }

@@ -15,6 +15,7 @@ export interface AiMaskGenerateRequest {
   readonly sourceInTicks: Ticks;
   readonly sourceOutTicks: Ticks;
   readonly cacheRoot: string;
+  readonly projectFilePath?: string | null;
 }
 
 export interface AiMaskGenerateResult {
@@ -108,6 +109,7 @@ export interface RifeInterpolateRequest {
   readonly fps: RationalFps;
   readonly mode: RifeMode;
   readonly cacheRoot: string;
+  readonly projectFilePath?: string | null;
 }
 
 export interface RifeInterpolateResult {
@@ -140,6 +142,7 @@ export interface MorphCutGenerateRequest {
   readonly height: number;
   readonly fps: RationalFps;
   readonly cacheRoot: string;
+  readonly projectFilePath?: string | null;
 }
 
 export interface MorphCutGenerateResult {
@@ -166,6 +169,7 @@ export interface InpaintClipRequest {
   readonly clipSpeed: number;
   readonly clipReversed: boolean;
   readonly cacheRoot: string;
+  readonly projectFilePath?: string | null;
 }
 
 export interface InpaintClipResult {

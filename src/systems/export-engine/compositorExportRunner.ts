@@ -7,6 +7,7 @@ import {
   framesToTicks,
   ticksToFrames,
 } from '../../contracts';
+import { ensureProjectCubeLutsLoaded } from '../../shared';
 import { getTimelineDurationTicks } from '../core';
 import {
   CompositorLayerInput,
@@ -45,6 +46,7 @@ export async function runCompositorFramePipeExport(
   let pipeCompleted = false;
 
   try {
+    await ensureProjectCubeLutsLoaded(req.project);
     const startRes = await bridge.exportMedia.startFramePipe(req);
     if (!startRes.ok) {
       return { ok: false, error: startRes.error ?? 'Failed to start export pipe.' };

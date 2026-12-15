@@ -3,8 +3,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { InpaintClipRequest, InpaintClipResult } from '../../src/contracts/ipc-types';
 import { ticksPerFrame, ticksToSeconds } from '../../src/contracts/time';
-import { enforceCacheLimit } from '../main/cacheManager';
 import { processWatchdog } from '../main/processWatchdog';
+import { resolveProjectAiMediaDir } from '../main/projectMediaPaths';
 import { getFfmpegPath } from './binaryLookup';
 import { checkInpaintModelStatus, downloadAndInstallInpaintModel } from './inpaintInstaller';
 import {
@@ -13,7 +13,6 @@ import {
   computeMaskRoiBox,
   evaluateMaskAtOffset,
   rasterizeDilatedMaskRoi,
-  resolveInpaintOutputPath,
 } from './inpaintMath';
 import {
   LAMA_INPUT_SIZE,
@@ -81,7 +80,11 @@ export async function runInpaintClip(
     stat.size,
     stat.mtimeMs
   );
-  const outputPath = resolveInpaintOutputPath(req.cacheRoot, hash);
+  const safeHash = hash.replace(/[^a-f0-9]/gi, '').toLowerCase() || '00000000';
+  const outputPath = path.join(
+    resolveProjectAiMediaDir(req.projectFilePath, 'Inpaint'),
+    `clean_${safeHash}.mp4`
+  );
 
   try {
     const existing = await fs.promises.stat(outputPath);
@@ -224,7 +227,6 @@ export async function runInpaintClip(
     encodeProc.stdin?.end();
     await Promise.all([decodeDone, encodeDone]);
     await fs.promises.rename(partPath, outputPath);
-    await enforceCacheLimit(req.cacheRoot);
 
     const probe = await probeMediaFile(outputPath);
     onProgress({ jobId: req.jobId, kind: 'inpaint', stage: 'Inpainting complete!', percent: 100 });

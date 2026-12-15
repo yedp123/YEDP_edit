@@ -149,6 +149,7 @@ export function startClipAiMask(
         sourceInTicks,
         sourceOutTicks,
         cacheRoot,
+        projectFilePath,
       });
 
       useEditorStore.getState().dispatch({

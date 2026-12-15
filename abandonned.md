@@ -99,6 +99,13 @@
 - **Root Cause**: In GLSL ES 3.00 (`#version 300 es`), `sampler3D` has no default precision qualifier (unlike `sampler2D`), causing `compileGlShader` / `buildGlProgram` to fail on ANGLE/Chromium when `precision highp sampler3D;` is omitted (or a 2D LUT strip texture is not used instead).
 - **Replacement Chosen**: Reverted `.cube` LUT import cleanly so Step 8B remains 100% stable; if re-implemented later, use either `precision mediump sampler3D;` verified in Electron or a standard 2D LUT atlas texture (`sampler2D`).
 
+### [2026-12-15] `tar.exe -a` (`--auto-compress`) Writing to a `.part` Temp Filename Before Renaming to `.zip`
+- **Phase / System**: Step 9E / `electron/workers/projectArchiveWorker.ts`
+- **What Was Attempted**: Invoking Windows `bsdtar` (`tar.exe -a -c -f <finalZipPath>.part -C <stageRoot> <archiveName>`) and atomically renaming `<finalZipPath>.part` to `<finalZipPath>.zip`.
+- **Symptom / Failure Mode**: Windows Explorer failed to open the resulting `.zip` with `"Compressed (zipped) Folders Error — The Compressed (zipped) Folder '...Archive.zip' is invalid."`
+- **Root Cause**: `bsdtar`'s `-a` (`--auto-compress`) flag infers the archive format strictly from the final extension of the `-f` output argument. Because the temporary path ended in `.part` instead of `.zip`, `bsdtar` silently fell back to writing an uncompressed POSIX USTAR `.tar` stream, which was then renamed to `.zip`.
+- **Replacement Chosen**: Pass explicit `--format=zip` (`tar.exe --format=zip -c -f ...`) AND name the atomic temporary file `.<name>.<pid>.<ts>.part.zip` so `PK\x03\x04` (`50 4B 03 04`) PKZIP output is guaranteed and verified by unit test.
+
 ---
 
 ## Entry Template for Future Abandoned Attempts

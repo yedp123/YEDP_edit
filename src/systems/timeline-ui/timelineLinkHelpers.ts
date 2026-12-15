@@ -92,3 +92,56 @@ export function dedupeLinkedClips<T extends Pick<TimelineClip, 'id' | 'linkedCli
   }
   return result;
 }
+
+/**
+ * Expands marquee-selected clip IDs to include unlocked linked partners when `linkEnabled` is ON.
+ */
+export function expandMarqueeWithLinked(
+  tracks: readonly TimelineTrack[],
+  hitIds: readonly string[],
+  linkEnabled: boolean
+): string[] {
+  if (!linkEnabled || hitIds.length === 0) return [...hitIds];
+  const unlockedById = new Map<string, TimelineClip>();
+  for (const t of tracks) {
+    if (t.locked) continue;
+    for (const c of t.clips) unlockedById.set(c.id, c);
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of hitIds) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+    const clip = unlockedById.get(id);
+    if (clip?.linkedClipId && unlockedById.has(clip.linkedClipId) && !seen.has(clip.linkedClipId)) {
+      seen.add(clip.linkedClipId);
+      out.push(clip.linkedClipId);
+    }
+  }
+  return out;
+}
+
+/**
+ * Returns `{ videoId, audioId }` when exactly 2 unlocked clips (one video, one audio)
+ * are selected and not yet linked to each other.
+ */
+export function findLinkableSelectedPair(
+  tracks: readonly TimelineTrack[],
+  selectedClipIds: readonly string[]
+): { readonly videoId: string; readonly audioId: string } | null {
+  if (selectedClipIds.length !== 2) return null;
+  let videoClip: TimelineClip | null = null;
+  let audioClip: TimelineClip | null = null;
+  for (const t of tracks) {
+    if (t.locked) continue;
+    for (const c of t.clips) {
+      if (c.id !== selectedClipIds[0] && c.id !== selectedClipIds[1]) continue;
+      if (t.kind === 'video') videoClip = c;
+      else audioClip = c;
+    }
+  }
+  if (!videoClip || !audioClip || videoClip.linkedClipId === audioClip.id) return null;
+  return { videoId: videoClip.id, audioId: audioClip.id };
+}

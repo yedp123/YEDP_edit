@@ -7,6 +7,7 @@ import {
 } from '../../contracts';
 import { transportClock } from '../playback-engine';
 import type { ClipPointerContext } from './clipPointerInteractions';
+import { createEdgeAutoScroller, findTracksScrollContainer } from './timelineAutoScroll';
 import { collectSnapTargets, snapTicksWithThreshold } from './timelineGeometry';
 import { resolveSelectionIds } from './timelineLinkHelpers';
 
@@ -113,15 +114,20 @@ export function startClipRollDrag(
   const startX = e.clientX;
   const origCut = leftClip.timelineStartTicks + leftClip.durationTicks;
   const targetEl = e.currentTarget;
+  const scrollEl = findTracksScrollContainer(targetEl);
+  const startScrollLeft = scrollEl?.scrollLeft ?? 0;
+  let lastClientX = e.clientX;
+  const excludeIds = new Set([leftClip.id, rightClip.id]);
   targetEl.setPointerCapture(e.pointerId);
   beginTransaction();
 
-  const onMove = (moveEvt: PointerEvent): void => {
-    const dx = moveEvt.clientX - startX;
+  const applyRollAt = (clientX: number): void => {
+    const scrollDeltaPx = (scrollEl?.scrollLeft ?? 0) - startScrollLeft;
+    const dx = clientX - startX + scrollDeltaPx;
     const deltaTicks = Math.round((dx / pxPerSec) * TICKS_PER_SECOND);
     let nextCut = snapTicksToFrame(Math.max(0, origCut + deltaTicks), fps);
     if (snapEnabled) {
-      const targets = collectSnapTargets(tracks, leftClip.id, transportClock.getPlayheadTicks(), markers);
+      const targets = collectSnapTargets(tracks, excludeIds, transportClock.getPlayheadTicks(), markers);
       nextCut = snapTicksWithThreshold(nextCut, targets, pxPerSec);
     }
     previewCommand({
@@ -133,7 +139,16 @@ export function startClipRollDrag(
     });
   };
 
+  const scroller = createEdgeAutoScroller(scrollEl, () => applyRollAt(lastClientX));
+
+  const onMove = (moveEvt: PointerEvent): void => {
+    lastClientX = moveEvt.clientX;
+    scroller.updatePointer(moveEvt.clientX, moveEvt.clientY);
+    applyRollAt(moveEvt.clientX);
+  };
+
   const onUp = (upEvt: PointerEvent): void => {
+    scroller.stop();
     if (targetEl.hasPointerCapture(upEvt.pointerId)) {
       targetEl.releasePointerCapture(upEvt.pointerId);
     }

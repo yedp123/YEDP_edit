@@ -116,13 +116,29 @@ export function reduceUpdateTrackFlags(
   const current = idx >= 0 ? state.tracks[idx] : undefined;
   if (!current) return state;
 
+  const nextName = flags.name !== undefined ? flags.name.trim() || current.name : current.name;
+  const nextVisible = flags.visible ?? current.visible;
+  const nextMuted = flags.muted ?? current.muted;
+  const nextSolo = flags.solo ?? current.solo;
+  const nextLocked = flags.locked ?? current.locked;
+
+  if (
+    nextName === current.name &&
+    nextVisible === current.visible &&
+    nextMuted === current.muted &&
+    nextSolo === current.solo &&
+    nextLocked === current.locked
+  ) {
+    return state;
+  }
+
   const updated: TimelineTrack = {
     ...current,
-    name: flags.name !== undefined ? flags.name.trim() || current.name : current.name,
-    visible: flags.visible ?? current.visible,
-    muted: flags.muted ?? current.muted,
-    solo: flags.solo ?? current.solo,
-    locked: flags.locked ?? current.locked,
+    name: nextName,
+    visible: nextVisible,
+    muted: nextMuted,
+    solo: nextSolo,
+    locked: nextLocked,
   };
   const tracks = state.tracks.slice();
   tracks[idx] = updated;

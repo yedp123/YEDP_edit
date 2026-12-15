@@ -40,10 +40,22 @@ export interface ClipAssetVariant {
   readonly label: string;
 }
 
+export type FolderColorId =
+  | 'none'
+  | 'red'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'teal'
+  | 'blue'
+  | 'purple'
+  | 'rose';
+
 export interface ProjectFolder {
   readonly id: string;
   readonly name: string;
   readonly parentId: string | null;
+  readonly color?: FolderColorId;
 }
 
 export interface AssetGenerationMeta {
@@ -77,6 +89,8 @@ export interface MediaAsset {
   readonly cleanedAudioPath: string | null;
   readonly thumbnailPath?: string | null;
   readonly generationMeta?: AssetGenerationMeta;
+  readonly isInternalVariant?: boolean;
+  readonly mediaRev?: number;
 }
 
 export const ADJUSTMENT_SYNTHETIC_ASSET_ID = '__yedp_adjustment__';

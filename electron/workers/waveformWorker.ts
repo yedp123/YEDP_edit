@@ -7,8 +7,8 @@ import { getFfmpegPath, hashFileKey } from './binaryLookup';
 import { ProgressSink, withLightJobSlot } from './jobManager';
 
 const SAMPLE_RATE = 8000;
-const SAMPLES_PER_PEAK = 80; // 100 peaks/sec at 8 kHz
-const MAX_PEAKS = 4000;
+const SAMPLES_PER_PEAK = 40; // 200 peaks/sec at 8 kHz
+const MAX_PEAKS = 24000;
 
 export function condensePeaksArray(rawPeaks: readonly number[], maxPeaks = MAX_PEAKS): number[] {
   if (rawPeaks.length <= maxPeaks) return rawPeaks.slice();

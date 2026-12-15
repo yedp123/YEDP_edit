@@ -130,7 +130,7 @@ describe('Step 8G: Speed Ramp Math, Split/Trim & RIFE Worker', () => {
       mode: 'rife-2x',
       cacheRoot,
     });
-    expect(outPath.startsWith(path.join(cacheRoot, 'interpolated'))).toBe(true);
+    expect(outPath).toContain('Interpolated');
     expect(outPath.endsWith('.mp4')).toBe(true);
 
     const tmpRife = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'yedp-rife-dir-'));

@@ -17,10 +17,13 @@ interface WaveformCanvasProps {
   readonly muted: boolean;
   readonly widthPx: number;
   readonly heightPx?: number;
+  readonly visibleStartPx?: number;
+  readonly visibleEndPx?: number;
   readonly projectFilePath: string | null;
 }
 
 const DEFAULT_CLIP_HEIGHT_PX = 36;
+const MAX_BACKING_WIDTH_PX = 8192;
 
 export function WaveformCanvas({
   asset,
@@ -30,12 +33,18 @@ export function WaveformCanvas({
   muted,
   widthPx,
   heightPx = DEFAULT_CLIP_HEIGHT_PX,
+  visibleStartPx = 0,
+  visibleEndPx = widthPx,
   projectFilePath,
 }: WaveformCanvasProps): React.ReactElement | null {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [peaks, setPeaks] = useState<Float32Array | null>(() =>
     asset ? getCachedWaveformPeaks(asset) : null
   );
+
+  const sliceStartPx = Math.max(0, Math.floor(visibleStartPx));
+  const sliceEndPx = Math.min(Math.max(1, Math.ceil(widthPx)), Math.ceil(visibleEndPx));
+  const sliceWidthPx = Math.max(0, sliceEndPx - sliceStartPx);
 
   useEffect(() => {
     if (!asset) {
@@ -68,13 +77,15 @@ export function WaveformCanvas({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !asset || !peaks || peaks.length === 0) return;
+    if (!canvas || !asset || !peaks || peaks.length === 0 || sliceWidthPx <= 0) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const cssW = Math.max(1, Math.round(widthPx));
+    const totalW = Math.max(1, widthPx);
+    const cssW = Math.max(1, Math.round(sliceWidthPx));
     const cssH = Math.max(20, Math.round(heightPx));
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rawDpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = cssW * rawDpr > MAX_BACKING_WIDTH_PX ? MAX_BACKING_WIDTH_PX / cssW : rawDpr;
     const backingW = Math.max(1, Math.round(cssW * dpr));
     const backingH = Math.max(1, Math.round(cssH * dpr));
     if (canvas.width !== backingW || canvas.height !== backingH) {
@@ -101,29 +112,42 @@ export function WaveformCanvas({
 
     const stepPx = cssW > 1800 ? 2 : 1;
     for (let x = 0; x < cssW; x += stepPx) {
-      const cStart = startIdx + (x / cssW) * span;
-      const cEnd = startIdx + ((x + stepPx) / cssW) * span;
+      const globalX = sliceStartPx + x;
+      const cStart = startIdx + (globalX / totalW) * span;
+      const cEnd = startIdx + ((globalX + stepPx) / totalW) * span;
       const rawPeak = samplePeakColumn(peaks, cStart, cEnd);
       const scaled = Math.min(1, rawPeak * gain);
       const halfH = Math.max(1, scaled * maxHalfH);
       ctx.fillRect(x, midY - halfH, stepPx, halfH * 2);
     }
 
-    // Center baseline
     ctx.fillStyle = 'rgba(180, 224, 236, 0.22)';
     ctx.fillRect(0, midY - 0.5, cssW, 1);
     ctx.restore();
-  }, [asset, durationTicks, heightPx, muted, peaks, sourceInTicks, volumeDb, widthPx]);
+  }, [
+    asset,
+    durationTicks,
+    heightPx,
+    muted,
+    peaks,
+    sliceStartPx,
+    sliceWidthPx,
+    sourceInTicks,
+    volumeDb,
+    widthPx,
+  ]);
 
-  if (!asset || !peaks) return null;
+  if (!asset || !peaks || sliceWidthPx <= 0) return null;
 
   return (
     <canvas
       ref={canvasRef}
       style={{
         position: 'absolute',
-        inset: 0,
-        width: '100%',
+        top: 0,
+        bottom: 0,
+        left: sliceStartPx,
+        width: sliceWidthPx,
         height: '100%',
         pointerEvents: 'none',
       }}

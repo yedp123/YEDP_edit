@@ -4,13 +4,13 @@ import * as path from 'node:path';
 import { AiMaskGenerateRequest, AiMaskGenerateResult } from '../../src/contracts/ipc-types';
 import { ticksToSeconds } from '../../src/contracts/time';
 import { processWatchdog } from '../main/processWatchdog';
+import { resolveProjectAiMediaDir } from '../main/projectMediaPaths';
 import { checkAiMaskModelStatus, downloadAndInstallAiMaskModel } from './aiMaskInstaller';
 import {
   computeMatteCacheHash,
   computeRvmTargetDims,
   phaFloat32ToGray8,
   rgb24ToChwFloat32,
-  resolveMatteOutputPath,
 } from './aiMaskMath';
 import { getFfmpegPath } from './binaryLookup';
 import { ProgressSink } from './jobManager';
@@ -84,7 +84,10 @@ export async function generateAiSubjectMatte(
     stat.size,
     stat.mtimeMs
   );
-  const outputPath = resolveMatteOutputPath(req.cacheRoot, hash);
+  const outputPath = path.join(
+    resolveProjectAiMediaDir(req.projectFilePath, 'Masks'),
+    `matte_${hash}.mp4`
+  );
 
   try {
     const existing = await fs.promises.stat(outputPath);

@@ -1,14 +1,28 @@
 import { app, BrowserWindow } from 'electron';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { registerAllIpcHandlers } from './ipcHandlers';
 import { registerMediaProtocol, registerMediaSchemePrivileges } from './mediaProtocol';
 import { processWatchdog } from './processWatchdog';
 
 registerMediaSchemePrivileges();
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.yedp.edit');
+}
+
+function resolveAppIconPath(): string | undefined {
+  const fileName = process.platform === 'win32' ? 'icon.ico' : 'icon.png';
+  const candidates = [
+    path.join(__dirname, '../../../build', fileName),
+    path.join(process.resourcesPath ?? '', 'build', fileName),
+  ];
+  return candidates.find((p) => p && fs.existsSync(p));
+}
 
 let mainWindow: BrowserWindow | null = null;
 
 function createMainWindow(): BrowserWindow {
+  const iconPath = resolveAppIconPath();
   const win = new BrowserWindow({
     width: 1520,
     height: 940,
@@ -16,6 +30,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 700,
     backgroundColor: '#17181b',
     title: 'YEDP Edit',
+    ...(iconPath ? { icon: iconPath } : {}),
     frame: false,
     titleBarStyle: 'hidden',
     show: false,

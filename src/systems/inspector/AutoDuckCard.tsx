@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TimelineClip } from '../../contracts';
-import { CollapsibleSection, ParamSlider } from '../../shared';
+import { CollapsibleSection, ParamSlider, useEditorStore } from '../../shared';
 import {
   AutoDuckOptions,
   DEFAULT_AUTO_DUCK_OPTIONS,
@@ -13,6 +13,9 @@ interface AutoDuckCardProps {
 }
 
 export function AutoDuckCard({ clip }: AutoDuckCardProps): React.ReactElement {
+  const dialogueTrackName = useEditorStore(
+    (s) => s.project.tracks.find((t) => t.kind === 'audio')?.name ?? 'Dialogue track'
+  );
   const [opts, setOpts] = useState<AutoDuckOptions>(DEFAULT_AUTO_DUCK_OPTIONS);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -20,7 +23,7 @@ export function AutoDuckCard({ clip }: AutoDuckCardProps): React.ReactElement {
   const handleRun = async (): Promise<void> => {
     if (busy) return;
     setBusy(true);
-    setStatus('Analyzing AUDIO 01...');
+    setStatus(`Analyzing ${dialogueTrackName}...`);
     try {
       const res = await autoDuckClipUnderDialogue(clip, opts);
       setStatus(

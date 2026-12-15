@@ -10,6 +10,7 @@ interface CommandPaletteModalProps {
   readonly onOpenExport: () => void;
   readonly onOpenSequenceSettings: () => void;
   readonly onOpenCacheSettings: () => void;
+  readonly onOpenArchiveProject: () => void;
   readonly onOpenShortcuts: () => void;
 }
 
@@ -18,6 +19,7 @@ export function CommandPaletteModal({
   onOpenExport,
   onOpenSequenceSettings,
   onOpenCacheSettings,
+  onOpenArchiveProject,
   onOpenShortcuts,
 }: CommandPaletteModalProps): React.ReactElement {
   const [query, setQuery] = useState('');
@@ -30,9 +32,10 @@ export function CommandPaletteModal({
         onOpenExport,
         onOpenSequenceSettings,
         onOpenCacheSettings,
+        onOpenArchiveProject,
         onOpenShortcuts,
       }),
-    [onOpenExport, onOpenSequenceSettings, onOpenCacheSettings, onOpenShortcuts]
+    [onOpenExport, onOpenSequenceSettings, onOpenCacheSettings, onOpenArchiveProject, onOpenShortcuts]
   );
 
   const filtered = useMemo(() => filterPaletteCommands(allItems, query), [allItems, query]);

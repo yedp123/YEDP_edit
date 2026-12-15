@@ -128,6 +128,7 @@ export async function startClipInpaintClean(
       clipSpeed: speed,
       clipReversed: Boolean(clip.params.reversed),
       cacheRoot,
+      projectFilePath: state.projectFilePath,
     });
 
     const cleanAssetId = `asset-inpaint-${clip.id}-${Date.now()}`;
@@ -145,6 +146,7 @@ export async function startClipInpaintClean(
       waveformPath: null,
       cleanedAudioPath: null,
       thumbnailPath: null,
+      isInternalVariant: true,
     };
 
     useEditorStore.getState().dispatch({

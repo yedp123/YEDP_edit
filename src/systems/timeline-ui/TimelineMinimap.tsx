@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DEFAULT_TRACK_HEIGHT_PX, Ticks, TimelineTrack } from '../../contracts';
+import { DEFAULT_TRACK_HEIGHT_PX, TimelineTrack } from '../../contracts';
 import { transportClock } from '../playback-engine';
 import { ticksToPx } from './timelineGeometry';
 import styles from './TimelineOverlays.module.css';
@@ -18,19 +18,24 @@ export function TimelineMinimap({
   tracksScrollRef,
 }: TimelineMinimapProps): React.ReactElement {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [playheadTicks, setPlayheadTicks] = useState<Ticks>(() =>
-    transportClock.getPlayheadTicks()
-  );
+  const playheadRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<{ leftFrac: number; widthFrac: number }>({
     leftFrac: 0,
     widthFrac: 1,
   });
 
   useEffect(() => {
+    const syncPlayhead = (playheadTicks: number): void => {
+      if (!playheadRef.current) return;
+      const totalSafe = Math.max(1, totalWidthPx);
+      const pct = Math.max(0, Math.min(100, (ticksToPx(playheadTicks, pxPerSec) / totalSafe) * 100));
+      playheadRef.current.style.left = `${pct}%`;
+    };
+    syncPlayhead(transportClock.getPlayheadTicks());
     return transportClock.subscribe((snap) => {
-      setPlayheadTicks((prev) => (prev === snap.playheadTicks ? prev : snap.playheadTicks));
+      syncPlayhead(snap.playheadTicks);
     });
-  }, []);
+  }, [pxPerSec, totalWidthPx]);
 
   useEffect(() => {
     const el = tracksScrollRef.current;
@@ -81,7 +86,6 @@ export function TimelineMinimap({
   };
 
   const totalSafe = Math.max(1, totalWidthPx);
-  const playheadPct = Math.max(0, Math.min(100, (ticksToPx(playheadTicks, pxPerSec) / totalSafe) * 100));
 
   return (
     <div className={styles.minimapRow}>
@@ -107,7 +111,7 @@ export function TimelineMinimap({
             );
           })
         )}
-        <div className={styles.minimapPlayhead} style={{ left: `${playheadPct}%` }} />
+        <div ref={playheadRef} className={styles.minimapPlayhead} />
         <div
           className={styles.minimapViewport}
           style={{

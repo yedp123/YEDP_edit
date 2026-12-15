@@ -58,7 +58,7 @@ export function samplePeakColumn(
 }
 
 function getCacheKey(asset: MediaAsset): string {
-  return `${wfEpoch}::${asset.id}::${asset.waveformPath ?? asset.filePath}`;
+  return `${wfEpoch}::${asset.id}::${asset.fileSizeBytes}::${asset.mediaRev ?? 0}::${asset.waveformPath ?? asset.filePath}`;
 }
 
 export function getCachedWaveformPeaks(asset: MediaAsset): Float32Array | null {

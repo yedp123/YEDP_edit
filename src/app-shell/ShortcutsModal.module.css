@@ -1,0 +1,233 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(8, 10, 14, 0.74);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal {
+  width: min(940px, 95vw);
+  max-height: 90vh;
+  background: #1a1c20;
+  border: 1px solid #34373d;
+  border-radius: 10px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 16px;
+  background: #14161a;
+  border-bottom: 1px solid #2b2e35;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8e9eb;
+}
+
+.escBtn {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #25272b;
+  border: 1px solid #3a3e47;
+  color: #cbd5e1;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.escBtn:hover {
+  background: #30343c;
+  color: #fff;
+}
+
+.keyboardWrap {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  background: #141619;
+  border-bottom: 1px solid #262930;
+  user-select: none;
+}
+
+.keyboardMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.keyboardNav {
+  width: 114px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.navCluster,
+.arrowCluster {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fnRow,
+.keyRow {
+  display: flex;
+  gap: 4px;
+}
+
+.fnRow {
+  margin-bottom: 3px;
+}
+
+.keyCap {
+  flex: 1;
+  height: 28px;
+  min-width: 24px;
+  border-radius: 4px;
+  background: #202226;
+  border: 1px solid #2f333b;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  color: #7d838e;
+  font-size: 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: background 0.1s ease, border-color 0.1s ease, color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.navKey {
+  font-size: 9px;
+}
+
+.keySpacer {
+  flex: 1;
+  height: 28px;
+}
+
+.keySub {
+  font-size: 8px;
+  opacity: 0.7;
+}
+
+.keyBound {
+  color: #c5cbd6;
+  border-color: #3a3f4a;
+  background: #25282e;
+}
+
+.keyCap:hover {
+  border-color: #5a657a;
+  color: #e8e9eb;
+}
+
+.keyActive {
+  background: rgba(59, 130, 246, 0.28) !important;
+  border-color: #7aa2ff !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(122, 162, 255, 0.42), inset 0 0 6px rgba(122, 162, 255, 0.22) !important;
+}
+
+.spotlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 16px;
+  background: #1d2026;
+  border-bottom: 1px solid #2c3038;
+  min-height: 46px;
+}
+
+.spotlightLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.spotlightTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spotlightDesc {
+  font-size: 11px;
+  color: #9ba1ac;
+}
+
+.mousePill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(154, 124, 255, 0.18);
+  border: 1px solid rgba(154, 124, 255, 0.42);
+  color: #c4b5fd;
+}
+
+.kbd {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #282c35;
+  border: 1px solid #3c4250;
+  color: #f3f4f6;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.commandsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.groupTitle {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #7aa2ff;
+  margin-bottom: 6px;
+}
+
+.cmdRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: #cfd4dd;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.08s ease, border-color 0.08s ease;
+}
+
+.cmdRow:hover,
+.cmdRowActive {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(122, 162, 255, 0.4);
+  color: #ffffff;
+}

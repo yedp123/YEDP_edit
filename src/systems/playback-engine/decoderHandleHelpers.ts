@@ -5,6 +5,7 @@ import {
   TimelineClip,
   TimelineTrack,
   TransitionKind,
+  computeClipSourceSpanTicks,
   computeClipSourceTicks,
   ticksToSeconds,
 } from '../../contracts';
@@ -78,7 +79,7 @@ export function acquireDecoderSlot(
     slot.hasCachedFrame = false;
     slot.srcUrl = url;
     slot.video.muted = true;
-    slot.video.src = `${url}?vslot=${slot.id}`;
+    slot.video.src = `${url}${url.includes('?') ? '&' : '?'}vslot=${slot.id}`;
     slot.video.load();
   } else if (slot.clipKey !== clipKey) {
     slot.hasCachedFrame = false;
@@ -169,11 +170,10 @@ export function computeOutgoingHandleSourceTicks(
   if (clip.params.freezeFrame) {
     return computeClipSourceTicks(clip, clip.timelineStartTicks);
   }
-  const speed = Number.isFinite(clip.params.speed) && clip.params.speed > 0 ? clip.params.speed : 1;
   const elapsedTicks = Math.max(0, playheadTicks - clip.timelineStartTicks);
-  const offset = Math.round(elapsedTicks * speed);
+  const offset = computeClipSourceSpanTicks(clip, elapsedTicks);
   if (clip.params.reversed) {
-    const totalSrc = Math.round(clip.durationTicks * speed);
+    const totalSrc = computeClipSourceSpanTicks(clip, clip.durationTicks);
     return Math.max(0, clip.sourceInTicks + totalSrc - offset);
   }
   const maxSrc = asset.durationTicks > 0 ? Math.max(0, asset.durationTicks - 1) : Number.MAX_SAFE_INTEGER;

@@ -1,9 +1,15 @@
-import { ComparisonMode } from '../../shared';
+import { ComparisonMode, getLoadedCubeLut } from '../../shared';
 import {
   BLIT_FRAGMENT_SHADER,
   COMPOSITOR_VERTEX_SHADER,
   LAYER_FRAGMENT_SHADER,
 } from './compositorShaders';
+import {
+  getOrCreatePooledTexture,
+  getOrUploadLutStripTexture,
+  readGlCanvasPixelsRgba,
+  sampleGlCanvasPixelRgb,
+} from './glCompositorHelpers';
 import { CompositorLayerInput, bindCompositorLayerUniforms } from './glLayerUniforms';
 import {
   LAYER_UNIFORM_NAMES,
@@ -42,6 +48,7 @@ export class WebGL2Compositor {
   private readonly maskRasterizer = new MaskRasterizer();
   private readonly maskStackCompositor = new MaskStackCompositor();
   private readonly clipMaskTextures = new Map<string, WebGLTexture>();
+  private readonly lutTextures = new Map<string, WebGLTexture>();
   private blitTexLoc: WebGLUniformLocation | null = null;
   private blitFlipYLoc: WebGLUniformLocation | null = null;
 
@@ -96,20 +103,7 @@ export class WebGL2Compositor {
   }
 
   private getClipMaskTexture(clipId: string): WebGLTexture {
-    if (!clipId) return this.maskTex;
-    const existing = this.clipMaskTextures.get(clipId);
-    if (existing) return existing;
-    if (this.clipMaskTextures.size >= 16) {
-      const oldest = this.clipMaskTextures.keys().next().value;
-      if (oldest !== undefined) {
-        const oldTex = this.clipMaskTextures.get(oldest);
-        if (oldTex) this.gl.deleteTexture(oldTex);
-        this.clipMaskTextures.delete(oldest);
-      }
-    }
-    const tex = createLinearClampTexture(this.gl);
-    this.clipMaskTextures.set(clipId, tex);
-    return tex;
+    return getOrCreatePooledTexture(this.gl, this.clipMaskTextures, clipId, this.maskTex, 16);
   }
 
   private loc(name: string): WebGLUniformLocation | null {
@@ -155,6 +149,7 @@ export class WebGL2Compositor {
     gl.uniform1i(this.loc('u_layerTex'), 1);
     gl.uniform1i(this.loc('u_maskTex'), 2);
     gl.uniform1i(this.loc('u_aiMaskTex'), 3);
+    gl.uniform1i(this.loc('u_lutTex'), 4);
     gl.uniform2f(this.loc('u_canvasSize'), w, h);
 
     for (const layer of layers) {
@@ -197,6 +192,15 @@ export class WebGL2Compositor {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer.maskElement);
       }
       gl.uniform1i(this.loc('u_aiMaskEnabled'), hasAiMatte ? 1 : 0);
+      const lutPath = !forceNeutralGrade ? layer.clip.params.grade.lutPath : null;
+      const loadedLut = getLoadedCubeLut(lutPath);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(
+        gl.TEXTURE_2D,
+        loadedLut && lutPath
+          ? getOrUploadLutStripTexture(this.gl, this.lutTextures, lutPath, loadedLut)
+          : this.maskTex
+      );
 
       bindCompositorLayerUniforms({
         gl,
@@ -281,34 +285,11 @@ export class WebGL2Compositor {
   }
 
   samplePixelRgbAtNormalized(normX: number, normY: number): [number, number, number] | null {
-    const { gl } = this;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    if (w <= 0 || h <= 0) return null;
-    const cx = Math.max(0, Math.min(w - 1, Math.round(normX * (w - 1))));
-    const cy = Math.max(0, Math.min(h - 1, Math.round((1 - normY) * (h - 1))));
-    const x0 = Math.max(0, cx - 1);
-    const y0 = Math.max(0, cy - 1);
-    const sw = Math.min(3, w - x0);
-    const sh = Math.min(3, h - y0);
-    const buf = new Uint8Array(sw * sh * 4);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.readPixels(x0, y0, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-    const n = sw * sh;
-    let r = 0, g = 0, b = 0;
-    for (let i = 0; i < n; i++) {
-      r += buf[i * 4] ?? 0;
-      g += buf[i * 4 + 1] ?? 0;
-      b += buf[i * 4 + 2] ?? 0;
-    }
-    return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+    return sampleGlCanvasPixelRgb(this.gl, this.canvas.width, this.canvas.height, normX, normY);
   }
 
   readPixelsRGBA(): Uint8Array {
-    const out = new Uint8Array(this.canvas.width * this.canvas.height * 4);
-    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
-    this.gl.readPixels(0, 0, this.canvas.width, this.canvas.height, this.gl.RGBA, this.gl.UNSIGNED_BYTE, out);
-    return out;
+    return readGlCanvasPixelsRgba(this.gl, this.canvas.width, this.canvas.height);
   }
 
   dispose(): void {
@@ -320,6 +301,8 @@ export class WebGL2Compositor {
     gl.deleteTexture(this.aiMaskTex);
     for (const t of this.clipMaskTextures.values()) gl.deleteTexture(t);
     this.clipMaskTextures.clear();
+    for (const t of this.lutTextures.values()) gl.deleteTexture(t);
+    this.lutTextures.clear();
     gl.deleteTexture(this.fboTex[0]);
     gl.deleteTexture(this.fboTex[1]);
     gl.deleteFramebuffer(this.fbo[0]);

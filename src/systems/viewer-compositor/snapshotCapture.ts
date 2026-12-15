@@ -7,7 +7,7 @@ import {
   ticksToFrames,
   ticksToSeconds,
 } from '../../contracts';
-import { ViewerMode } from '../../shared';
+import { ViewerMode, ensureProjectCubeLutsLoaded } from '../../shared';
 import { makeSourcePreviewLayer } from './canvasRenderer';
 import { CompositorLayerInput } from './glLayerUniforms';
 import { isTwoClipOverlapTransition } from './glProgramHelpers';
@@ -39,6 +39,7 @@ export async function saveCurrentFrameSnapshotPng(opts: {
   const tempVideos: HTMLVideoElement[] = [];
 
   try {
+    await ensureProjectCubeLutsLoaded(project);
     const layers: CompositorLayerInput[] = [];
 
     if (viewerMode === 'source' && previewAsset && !previewAsset.isOffline && !previewAsset.filePath.startsWith('mock://')) {

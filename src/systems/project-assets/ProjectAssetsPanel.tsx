@@ -1,20 +1,30 @@
-import React, { useMemo, useState } from 'react';
-import { MediaAsset, ProjectFolder } from '../../contracts';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectFolder } from '../../contracts';
 import {
-  YEDP_ASSETS_MIME,
-  YEDP_ASSET_SINGLE_MIME,
-  computeRangeSelection,
   isInternalAssetDrag,
+  isInternalFolderDrag,
   isTextEditingTarget,
   useEditorStore,
 } from '../../shared';
 import { AssetContextMenu } from './AssetContextMenu';
+import { FolderContextMenu } from './FolderContextMenu';
 import { FolderTreeRows } from './FolderTreeRows';
-import { relinkMissingAsset } from './mediaImportService';
-import { computeVisibleAssetIds, resolveDraggedSelection } from './projectAssetsHelpers';
+import {
+  PendingAssetReplacement,
+  commitAssetReplacement,
+  prepareAssetReplacement,
+} from './mediaImportService';
+import {
+  AssetSortMode,
+  computeVisibleAssetIds,
+  filterAssetsByQuery,
+} from './projectAssetsHelpers';
+import { ProjectAssetsHeader } from './ProjectAssetsHeader';
 import styles from './ProjectAssetsPanel.module.css';
 import { RemoveAssetsModal } from './RemoveAssetsModal';
+import { ReplaceFootageModal } from './ReplaceFootageModal';
 import { useProjectAssetDeletion } from './useProjectAssetDeletion';
+import { useProjectAssetTreeActions } from './useProjectAssetTreeActions';
 import { useProjectAssetsImportDrop } from './useProjectAssetsImportDrop';
 
 export function ProjectAssetsPanel(): React.ReactElement {
@@ -25,8 +35,10 @@ export function ProjectAssetsPanel(): React.ReactElement {
   const tracks = useEditorStore((s) => s.project.tracks);
   const selectAsset = useEditorStore((s) => s.selectAsset);
   const openAssetPreview = useEditorStore((s) => s.openAssetPreview);
+  const revealAssetRequest = useEditorStore((s) => s.revealAssetRequest);
   const dispatch = useEditorStore((s) => s.dispatch);
 
+  const panelRef = useRef<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     root: true,
     'folder-shots': true,
@@ -36,9 +48,14 @@ export function ProjectAssetsPanel(): React.ReactElement {
   const [selectedAssetIds, setSelectedAssetIds] = useState<readonly string[]>([]);
   const [anchorAssetId, setAnchorAssetId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
-  const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
-  const [draftName, setDraftName] = useState('');
+  const [sortMode, setSortMode] = useState<AssetSortMode>('added');
+  const [pendingReplace, setPendingReplace] = useState<PendingAssetReplacement | null>(null);
+  const [draggingFolderId, setDraggingFolderId] = useState<string | null>(null);
+  const [folderMenu, setFolderMenu] = useState<{
+    readonly x: number;
+    readonly y: number;
+    readonly folder: ProjectFolder;
+  } | null>(null);
 
   const {
     pendingRemoveIds,
@@ -62,7 +79,10 @@ export function ProjectAssetsPanel(): React.ReactElement {
     handleFolderDrop,
   } = useProjectAssetsImportDrop({
     projectFilePath,
+    folders,
     selectedFolderId,
+    draggingFolderId,
+    setDraggingFolderId,
     dispatch,
     selectAsset,
     setSelectedAssetIds,
@@ -71,99 +91,58 @@ export function ProjectAssetsPanel(): React.ReactElement {
   });
 
   const query = search.trim().toLowerCase();
-  const filteredAssets = useMemo(() => {
-    if (!query) return assets;
-    return assets.filter((a) => {
-      if (a.name.toLowerCase().includes(query)) return true;
-      const g = a.generationMeta;
-      if (!g) return false;
-      return (
-        (g.prompt?.toLowerCase().includes(query) ?? false) ||
-        (g.negativePrompt?.toLowerCase().includes(query) ?? false) ||
-        (g.model?.toLowerCase().includes(query) ?? false) ||
-        (g.seed?.toLowerCase().includes(query) ?? false) ||
-        (g.notes?.toLowerCase().includes(query) ?? false)
-      );
-    });
-  }, [assets, query]);
+  const filteredAssets = useMemo(() => filterAssetsByQuery(assets, query), [assets, query]);
 
   const visibleAssetIds = useMemo(
-    () => computeVisibleAssetIds({ folders, filteredAssets, expanded, query }),
-    [expanded, filteredAssets, folders, query]
+    () => computeVisibleAssetIds({ folders, filteredAssets, expanded, query, sortMode }),
+    [expanded, filteredAssets, folders, query, sortMode]
   );
 
-  const handleCreateFolder = (): void => {
-    const id = `folder-${Date.now()}`;
-    dispatch({
-      type: 'createFolder',
-      folderId: id,
-      name: `New Folder ${folders.length + 1}`,
-      parentId: null,
+  useEffect(() => {
+    if (!revealAssetRequest) return;
+    const target = assets.find((a) => a.id === revealAssetRequest.assetId);
+    if (!target) return;
+    const expandPatch: Record<string, boolean> = { root: true };
+    let cur = target.folderId;
+    const seen = new Set<string>();
+    while (cur && !seen.has(cur)) {
+      seen.add(cur);
+      expandPatch[cur] = true;
+      cur = folders.find((f) => f.id === cur)?.parentId ?? null;
+    }
+    setExpanded((prev) => ({ ...prev, ...expandPatch }));
+    if (search.trim()) setSearch('');
+    setSelectedAssetIds([target.id]);
+    setAnchorAssetId(target.id);
+    selectAsset(target.id);
+    requestAnimationFrame(() => {
+      const row = panelRef.current?.querySelector(`[data-asset-id="${target.id}"]`);
+      if (row && typeof (row as HTMLElement).scrollIntoView === 'function') {
+        (row as HTMLElement).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     });
-    setExpanded((prev) => ({ ...prev, root: true, [id]: true }));
-    setSelectedFolderId(id);
+  }, [revealAssetRequest, assets, folders, search, selectAsset]);
+
+  const startReplaceAsset = (asset: (typeof assets)[number]): void => {
+    void prepareAssetReplacement({ asset, projectFilePath, dispatch }).then((pending) => {
+      if (pending) setPendingReplace(pending);
+    });
   };
 
-  const handleDeleteFolder = (folderId: string): void => {
-    dispatch({ type: 'deleteFolder', folderId });
-    if (selectedFolderId === folderId) setSelectedFolderId(null);
-  };
-
-  const handleAssetClick = (e: React.MouseEvent<HTMLDivElement>, assetId: string): void => {
-    if (e.shiftKey) {
-      const next = computeRangeSelection(visibleAssetIds, anchorAssetId, assetId);
-      setSelectedAssetIds(next);
-      selectAsset(assetId);
-      return;
-    }
-    if (e.ctrlKey || e.metaKey) {
-      const exists = selectedAssetIds.includes(assetId);
-      const next = exists
-        ? selectedAssetIds.filter((id) => id !== assetId)
-        : [...selectedAssetIds, assetId];
-      setSelectedAssetIds(next);
-      setAnchorAssetId(assetId);
-      selectAsset(next[next.length - 1] ?? null);
-      return;
-    }
-    setSelectedAssetIds([assetId]);
-    setAnchorAssetId(assetId);
-    selectAsset(assetId);
-  };
-
-  const handleAssetDragStart = (e: React.DragEvent<HTMLDivElement>, asset: MediaAsset): void => {
-    const dragIds = resolveDraggedSelection(selectedAssetIds, visibleAssetIds, asset.id);
-    if (!selectedAssetIds.includes(asset.id)) {
-      setSelectedAssetIds(dragIds);
-      setAnchorAssetId(asset.id);
-      selectAsset(asset.id);
-    }
-
-    e.dataTransfer.setData(YEDP_ASSETS_MIME, JSON.stringify(dragIds));
-    e.dataTransfer.setData(YEDP_ASSET_SINGLE_MIME, dragIds[0] ?? asset.id);
-    e.dataTransfer.effectAllowed = 'copyMove';
-  };
-
-  const startRenameFolder = (folder: ProjectFolder): void => {
-    setEditingAssetId(null);
-    setEditingFolderId(folder.id);
-    setDraftName(folder.name);
-  };
-
-  const commitRenameFolder = (folderId: string): void => {
-    const trimmed = draftName.trim();
-    if (trimmed) dispatch({ type: 'renameFolder', folderId, name: trimmed });
-    setEditingFolderId(null);
-  };
-
-  const commitRenameAsset = (assetId: string): void => {
-    const trimmed = draftName.trim();
-    if (trimmed) dispatch({ type: 'renameAsset', assetId, name: trimmed });
-    setEditingAssetId(null);
-  };
+  const {
+    editingFolderId, setEditingFolderId, editingAssetId, setEditingAssetId,
+    draftName, setDraftName, handleCreateFolder, handleFolderDragStart,
+    handleDeleteFolder, handleAssetClick, handleAssetDragStart,
+    startRenameFolder, startRenameAsset, commitRenameFolder, commitRenameAsset,
+  } = useProjectAssetTreeActions({
+    folders, selectedFolderId, setSelectedFolderId, selectedAssetIds, setSelectedAssetIds,
+    anchorAssetId, setAnchorAssetId, visibleAssetIds, setExpanded, setDraggingFolderId,
+    selectAsset, dispatch,
+  });
 
   return (
     <aside
+      ref={panelRef}
       tabIndex={-1}
       className={`${styles.panel} ${isDragOver ? styles.dropActive : ''}`}
       onKeyDown={(e) => {
@@ -175,7 +154,7 @@ export function ProjectAssetsPanel(): React.ReactElement {
         }
       }}
       onDragOver={(e) => {
-        if (!isInternalAssetDrag(e.dataTransfer)) {
+        if (!isInternalAssetDrag(e.dataTransfer) && !isInternalFolderDrag(e.dataTransfer)) {
           e.preventDefault();
           setIsDragOver(true);
         }
@@ -183,46 +162,16 @@ export function ProjectAssetsPanel(): React.ReactElement {
       onDragLeave={() => setIsDragOver(false)}
       onDrop={(e) => void handlePanelDrop(e)}
     >
-      <div className={styles.header}>
-        <span>Project</span>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            title="Import Media"
-            onClick={() => void handleImportClick()}
-          >
-            ⇪
-          </button>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            title="Create Folder"
-            onClick={handleCreateFolder}
-          >
-            ＋
-          </button>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            disabled={selectedAssetIds.length === 0}
-            title="Remove Selected from Project (Delete)"
-            onClick={() => requestRemoveAssets(selectedAssetIds)}
-          >
-            🗑
-          </button>
-        </div>
-      </div>
-
-      <div className={styles.searchWrap}>
-        <input
-          type="search"
-          className={styles.searchInput}
-          placeholder="Filter assets..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+      <ProjectAssetsHeader
+        selectedCount={selectedAssetIds.length}
+        search={search}
+        sortMode={sortMode}
+        onImportClick={() => void handleImportClick()}
+        onCreateFolder={() => handleCreateFolder()}
+        onRemoveSelected={() => requestRemoveAssets(selectedAssetIds)}
+        onSearchChange={setSearch}
+        onSortChange={setSortMode}
+      />
 
       <FolderTreeRows
         projectName={projectName}
@@ -231,8 +180,10 @@ export function ProjectAssetsPanel(): React.ReactElement {
         filteredAssets={filteredAssets}
         expanded={expanded}
         query={query}
+        sortMode={sortMode}
         selectedFolderId={selectedFolderId}
         selectedAssetIds={selectedAssetIds}
+        draggingFolderId={draggingFolderId}
         dropTargetId={dropTargetId}
         editingFolderId={editingFolderId}
         editingAssetId={editingAssetId}
@@ -250,6 +201,17 @@ export function ProjectAssetsPanel(): React.ReactElement {
         onCommitRenameFolder={commitRenameFolder}
         onCancelRenameFolder={() => setEditingFolderId(null)}
         onDeleteFolder={handleDeleteFolder}
+        onFolderDragStart={handleFolderDragStart}
+        onFolderDragEnd={() => {
+          setDraggingFolderId(null);
+          setDropTargetId(null);
+        }}
+        onFolderContextMenu={(e, folder) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setSelectedFolderId(folder.id);
+          setFolderMenu({ x: e.clientX, y: e.clientY, folder });
+        }}
         onFolderDragOver={handleFolderDragOver}
         onFolderDragLeave={(key) => setDropTargetId((prev) => (prev === key ? null : prev))}
         onFolderDrop={(e, id) => void handleFolderDrop(e, id)}
@@ -267,7 +229,7 @@ export function ProjectAssetsPanel(): React.ReactElement {
         onCommitRenameAsset={commitRenameAsset}
         onCancelRenameAsset={() => setEditingAssetId(null)}
         onAssetDragStart={handleAssetDragStart}
-        onRelinkAsset={(asset) => void relinkMissingAsset({ asset, projectFilePath, dispatch })}
+        onRelinkAsset={startReplaceAsset}
       />
 
       {contextMenu && (
@@ -278,12 +240,8 @@ export function ProjectAssetsPanel(): React.ReactElement {
           selectedCount={selectedAssetIds.includes(contextMenu.asset.id) ? selectedAssetIds.length : 1}
           onClose={() => setContextMenu(null)}
           onOpenSource={(id) => openAssetPreview(id)}
-          onReplaceFootage={(asset) => void relinkMissingAsset({ asset, projectFilePath, dispatch })}
-          onRename={(asset) => {
-            setEditingFolderId(null);
-            setEditingAssetId(asset.id);
-            setDraftName(asset.name);
-          }}
+          onReplaceFootage={startReplaceAsset}
+          onRename={(asset) => startRenameAsset(asset)}
           onReveal={(filePath) => void window.yedpBridge?.exportMedia.revealInFolder(filePath)}
           onRemove={() => {
             const ids = selectedAssetIds.includes(contextMenu.asset.id)
@@ -294,12 +252,57 @@ export function ProjectAssetsPanel(): React.ReactElement {
         />
       )}
 
+      {folderMenu && (
+        <FolderContextMenu
+          x={folderMenu.x}
+          y={folderMenu.y}
+          folder={folderMenu.folder}
+          onClose={() => setFolderMenu(null)}
+          onSetColor={(folderId, color) => dispatch({ type: 'setFolderColor', folderId, color })}
+          onCreateSubfolder={(parentId) => handleCreateFolder(parentId)}
+          onMoveToRoot={(folderId) =>
+            dispatch({ type: 'moveFolder', folderId, targetParentId: null })
+          }
+          onRename={startRenameFolder}
+          onDelete={handleDeleteFolder}
+        />
+      )}
+
       <RemoveAssetsModal
         assetCount={pendingRemoveIds.length}
         clipCount={pendingClipCount}
         onCancel={cancelRemove}
         onConfirm={() => executeRemoveAssets(pendingRemoveIds)}
       />
+
+      {pendingReplace && (
+        <ReplaceFootageModal
+          asset={pendingReplace.asset}
+          newFileName={pendingReplace.probe.name}
+          impact={pendingReplace.impact}
+          onCancel={() => setPendingReplace(null)}
+          onConfirmReplaceOnly={() => {
+            const p = pendingReplace;
+            setPendingReplace(null);
+            void commitAssetReplacement({
+              ...p,
+              projectFilePath,
+              dispatch,
+              recalculateAi: false,
+            });
+          }}
+          onConfirmRecalculate={() => {
+            const p = pendingReplace;
+            setPendingReplace(null);
+            void commitAssetReplacement({
+              ...p,
+              projectFilePath,
+              dispatch,
+              recalculateAi: true,
+            });
+          }}
+        />
+      )}
 
       {statusMsg && <div className={styles.statusBar}>{statusMsg}</div>}
     </aside>

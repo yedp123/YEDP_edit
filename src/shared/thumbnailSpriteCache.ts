@@ -44,7 +44,7 @@ export function clearThumbnailSpriteCache(): void {
 }
 
 function getAssetThumbKey(asset: MediaAsset): string {
-  return `${cacheEpoch}::${asset.id}::${asset.thumbnailPath ?? asset.filePath}::${asset.fileSizeBytes}`;
+  return `${cacheEpoch}::${asset.id}::${asset.thumbnailPath ?? asset.filePath}::${asset.fileSizeBytes}::${asset.mediaRev ?? 0}`;
 }
 
 export function getCachedThumbnailSprite(asset: MediaAsset): LoadedThumbnailSprite | null {

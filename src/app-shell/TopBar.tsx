@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PanelErrorBoundary, useEditorStore } from '../shared';
 import { ExportModal } from '../systems/export-engine';
 import { transportClock } from '../systems/playback-engine';
+import { ArchiveProjectModal } from './ArchiveProjectModal';
 import { CacheSettingsModal } from './CacheSettingsModal';
 import { CommandPaletteModal } from './CommandPaletteModal';
 import { MenuBar } from './MenuBar';
@@ -41,6 +42,7 @@ export function TopBar({
   const [showSequenceModal, setShowSequenceModal] = useState(false);
   const [showAutoReframeModal, setShowAutoReframeModal] = useState(false);
   const [showCacheModal, setShowCacheModal] = useState(false);
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const bridge = window.yedpBridge;
 
@@ -73,6 +75,7 @@ export function TopBar({
       <header className={styles.topbar}>
         <div className={styles.titleRow}>
           <div className={styles.brand}>
+            <img src="./icon.png" alt="" className={styles.brandLogo} />
             <span>YEDP</span> EDIT
           </div>
 
@@ -142,6 +145,7 @@ export function TopBar({
           onOpenSequenceSettings={() => setShowSequenceModal(true)}
           onOpenAutoReframe={() => setShowAutoReframeModal(true)}
           onOpenCacheSettings={() => setShowCacheModal(true)}
+          onOpenArchiveProject={() => setShowArchiveModal(true)}
           onOpenExport={openExport}
           onOpenCommandPalette={onOpenCommandPalette}
           onOpenShortcuts={onOpenShortcuts}
@@ -151,6 +155,11 @@ export function TopBar({
       {showSequenceModal && <SequenceSettingsModal onClose={() => setShowSequenceModal(false)} />}
       {showAutoReframeModal && <AutoReframeModal onClose={() => setShowAutoReframeModal(false)} />}
       {showCacheModal && <CacheSettingsModal onClose={() => setShowCacheModal(false)} />}
+      {showArchiveModal && (
+        <PanelErrorBoundary systemName="Archive Project">
+          <ArchiveProjectModal onClose={() => setShowArchiveModal(false)} />
+        </PanelErrorBoundary>
+      )}
       {showExportModal && (
         <PanelErrorBoundary systemName="Export Dialog">
           <ExportModal onClose={() => setShowExportModal(false)} />
@@ -162,6 +171,7 @@ export function TopBar({
           onOpenExport={openExport}
           onOpenSequenceSettings={() => setShowSequenceModal(true)}
           onOpenCacheSettings={() => setShowCacheModal(true)}
+          onOpenArchiveProject={() => setShowArchiveModal(true)}
           onOpenShortcuts={onOpenShortcuts}
         />
       )}

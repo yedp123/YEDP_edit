@@ -117,6 +117,9 @@ export function normalizeGradeParams(raw: Partial<GradeParams> | undefined): Gra
     grainSize: finiteNumberOr(raw.grainSize, 50, 25, 100),
     halation: finiteNumberOr(raw.halation, 0, 0, 100),
     deflicker: finiteNumberOr(raw.deflicker, 0, 0, 100),
+    lutPath: typeof raw.lutPath === 'string' && raw.lutPath.trim() ? raw.lutPath : null,
+    lutName: typeof raw.lutName === 'string' && raw.lutName.trim() ? raw.lutName : null,
+    lutIntensity: finiteNumberOr(raw.lutIntensity, 100, 0, 100),
   };
 }
 

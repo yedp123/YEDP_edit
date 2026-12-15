@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   DEFAULT_TRACK_HEIGHT_PX,
   MAX_TRACK_HEIGHT_PX,
@@ -7,7 +7,7 @@ import {
   TrackKind,
 } from '../../contracts';
 import { useEditorStore } from '../../shared';
-import styles from './TimelinePanel.module.css';
+import styles from './TrackLabels.module.css';
 
 interface TrackLabelsProps {
   readonly tracks: readonly TimelineTrack[];
@@ -16,6 +16,14 @@ interface TrackLabelsProps {
 }
 
 const EXPANDED_AUDIO_HEIGHT_PX = 112;
+
+function nextUniqueTrackName(tracks: readonly TimelineTrack[], kind: TrackKind): string {
+  const prefix = kind === 'video' ? 'VIDEO' : 'AUDIO';
+  const existing = new Set(tracks.filter((t) => t.kind === kind).map((t) => t.name.trim().toUpperCase()));
+  let n = 1;
+  while (existing.has(`${prefix} ${String(n).padStart(2, '0')}`)) n += 1;
+  return `${prefix} ${String(n).padStart(2, '0')}`;
+}
 
 export function TrackLabels({
   tracks,
@@ -32,18 +40,28 @@ export function TrackLabels({
   const previewCommand = useEditorStore((s) => s.previewCommand);
   const commitTransaction = useEditorStore((s) => s.commitTransaction);
 
+  const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState('');
+
   const videoCount = tracks.filter((t) => t.kind === 'video').length;
   const audioCount = tracks.filter((t) => t.kind === 'audio').length;
 
   const handleAddTrack = (kind: TrackKind): void => {
     const count = kind === 'video' ? videoCount : audioCount;
-    const prefix = kind === 'video' ? 'VIDEO' : 'AUDIO';
     dispatch({
       type: 'addTrack',
       trackId: `track-${kind[0]}${count + 1}-${Date.now()}`,
-      name: `${prefix} ${String(count + 1).padStart(2, '0')}`,
+      name: nextUniqueTrackName(tracks, kind),
       kind,
     });
+  };
+
+  const commitRenameTrack = (trackId: string): void => {
+    const trimmed = draftName.trim();
+    if (trimmed) {
+      dispatch({ type: 'updateTrackFlags', trackId, name: trimmed });
+    }
+    setEditingTrackId(null);
   };
 
   const toggleExpandTrack = (track: TimelineTrack): void => {
@@ -135,10 +153,40 @@ export function TrackLabels({
             <div
               className={`${styles.trackLabel} ${isTargeted ? styles.trackLabelTarget : ''}`}
               style={{ height: trackHeight }}
-              onClick={() => setTargetTrack(track.kind, isTargeted ? null : track.id)}
-              title="Click track header to set as active Paste (Ctrl+V) target track"
+              onClick={() => {
+                if (editingTrackId !== track.id) {
+                  setTargetTrack(track.kind, isTargeted ? null : track.id);
+                }
+              }}
+              title={`${track.name} — Double-click name to rename • Click header to set Paste (Ctrl+V) target`}
             >
-              <span className={styles.trackName}>{track.name}</span>
+              {editingTrackId === track.id ? (
+                <input
+                  type="text"
+                  autoFocus
+                  className={styles.trackRenameInput}
+                  value={draftName}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onBlur={() => commitRenameTrack(track.id)}
+                  onKeyDown={(e) => {
+                    e.stopPropagation();
+                    if (e.key === 'Enter') commitRenameTrack(track.id);
+                    else if (e.key === 'Escape') setEditingTrackId(null);
+                  }}
+                />
+              ) : (
+                <span
+                  className={styles.trackName}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    setEditingTrackId(track.id);
+                    setDraftName(track.name);
+                  }}
+                >
+                  {track.name}
+                </span>
+              )}
               <div className={styles.trackBtns}>
                 {track.kind === 'video' ? (
                   <button

@@ -1,5 +1,5 @@
 export { BLIT_FRAGMENT_SHADER, COMPOSITOR_VERTEX_SHADER } from './compositorShaderLib';
-import { SHADER_COLOR_MATH } from './compositorShaderLib';
+import { SHADER_COLOR_MATH, SHADER_LUT_MATH } from './compositorShaderLib';
 
 export const LAYER_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
@@ -60,6 +60,7 @@ uniform int u_transIn;
 uniform float u_transAlpha;
 
 ${SHADER_COLOR_MATH}
+${SHADER_LUT_MATH}
 
 vec3 applyGrade(vec3 srgb) {
   vec3 lin = srgbToLinear(srgb);
@@ -259,7 +260,7 @@ void main() {
     return;
   }
 
-  vec3 graded = applyFilmFinisher(applyGrade(sampleCol.rgb), sampleUv);
+  vec3 graded = applyFilmFinisher(applyGrade(applyCubeLutStrip(sampleCol.rgb)), sampleUv);
   float outAlpha = clamp(baseAlpha * u_transAlpha, 0.0, 1.0);
   if (u_transKind == 2) {
     float whiteAmt = u_transIn == 1 ? (1.0 - u_transProg) : u_transProg;

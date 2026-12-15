@@ -1,15 +1,22 @@
 import React, { useEffect, useState } from 'react';
+import { ProjectFolder } from '../../contracts';
 import {
   extractDroppedFilePaths,
   importMediaPaths,
   isInternalAssetDrag,
+  isInternalFolderDrag,
   parseDraggedAssetIds,
+  parseDraggedFolderId,
 } from '../../shared';
-import { EditorCommand } from '../core';
+import { EditorCommand, isFolderDescendant } from '../core';
+import { ROOT_DROP_KEY } from './FolderTreeRows';
 
 export function useProjectAssetsImportDrop(opts: {
   readonly projectFilePath: string | null;
+  readonly folders: readonly ProjectFolder[];
   readonly selectedFolderId: string | null;
+  readonly draggingFolderId: string | null;
+  readonly setDraggingFolderId: React.Dispatch<React.SetStateAction<string | null>>;
   readonly dispatch: (cmd: EditorCommand) => void;
   readonly selectAsset: (id: string | null) => void;
   readonly setSelectedAssetIds: React.Dispatch<React.SetStateAction<readonly string[]>>;
@@ -30,13 +37,8 @@ export function useProjectAssetsImportDrop(opts: {
   ) => Promise<void>;
 } {
   const {
-    projectFilePath,
-    selectedFolderId,
-    dispatch,
-    selectAsset,
-    setSelectedAssetIds,
-    setAnchorAssetId,
-    setExpanded,
+    projectFilePath, folders, selectedFolderId, draggingFolderId, setDraggingFolderId,
+    dispatch, selectAsset, setSelectedAssetIds, setAnchorAssetId, setExpanded,
   } = opts;
 
   const [isDragOver, setIsDragOver] = useState(false);
@@ -55,15 +57,8 @@ export function useProjectAssetsImportDrop(opts: {
     if (paths.length === 0) return;
     setStatusMsg(`Importing ${paths.length} file(s)...`);
     try {
-      const added = await importMediaPaths({
-        filePaths: paths,
-        folderId,
-        projectFilePath,
-        dispatch,
-      });
-      if (folderId !== null) {
-        setExpanded((prev) => ({ ...prev, root: true, [folderId]: true }));
-      }
+      const added = await importMediaPaths({ filePaths: paths, folderId, projectFilePath, dispatch });
+      if (folderId !== null) setExpanded((prev) => ({ ...prev, root: true, [folderId]: true }));
       if (added.length > 0) {
         const addedIds = added.map((a) => a.id);
         setSelectedAssetIds(addedIds);
@@ -87,12 +82,32 @@ export function useProjectAssetsImportDrop(opts: {
     e.preventDefault();
     setIsDragOver(false);
     setDropTargetId(null);
-    if (isInternalAssetDrag(e.dataTransfer)) return;
+    if (isInternalAssetDrag(e.dataTransfer) || isInternalFolderDrag(e.dataTransfer)) return;
     const paths = extractDroppedFilePaths(e.dataTransfer);
     await runImport(paths, selectedFolderId);
   };
 
+  const isValidFolderMoveTarget = (folderId: string, targetFolderId: string | null): boolean => {
+    const dragged = folders.find((f) => f.id === folderId);
+    if (!dragged || dragged.parentId === targetFolderId) return false;
+    return !isFolderDescendant(folders, folderId, targetFolderId);
+  };
+
   const handleFolderDragOver = (e: React.DragEvent<HTMLDivElement>, targetKey: string): void => {
+    const targetFolderId = targetKey === ROOT_DROP_KEY ? null : targetKey;
+    if (isInternalFolderDrag(e.dataTransfer) || draggingFolderId) {
+      e.stopPropagation();
+      if (draggingFolderId && !isValidFolderMoveTarget(draggingFolderId, targetFolderId)) {
+        e.dataTransfer.dropEffect = 'none';
+        if (dropTargetId === targetKey) setDropTargetId(null);
+        return;
+      }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      setDropTargetId(targetKey);
+      setIsDragOver(false);
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = isInternalAssetDrag(e.dataTransfer) ? 'move' : 'copy';
@@ -108,6 +123,20 @@ export function useProjectAssetsImportDrop(opts: {
     e.stopPropagation();
     setDropTargetId(null);
     setIsDragOver(false);
+
+    if (isInternalFolderDrag(e.dataTransfer) || draggingFolderId) {
+      const folderId = parseDraggedFolderId(e.dataTransfer) ?? draggingFolderId;
+      setDraggingFolderId(null);
+      if (folderId && isValidFolderMoveTarget(folderId, targetFolderId)) {
+        dispatch({ type: 'moveFolder', folderId, targetParentId: targetFolderId });
+        setExpanded((prev) => ({
+          ...prev,
+          root: true,
+          ...(targetFolderId !== null ? { [targetFolderId]: true } : {}),
+        }));
+      }
+      return;
+    }
 
     if (isInternalAssetDrag(e.dataTransfer)) {
       const assetIds = parseDraggedAssetIds(e.dataTransfer);
@@ -127,14 +156,7 @@ export function useProjectAssetsImportDrop(opts: {
   };
 
   return {
-    isDragOver,
-    setIsDragOver,
-    dropTargetId,
-    setDropTargetId,
-    statusMsg,
-    handleImportClick,
-    handlePanelDrop,
-    handleFolderDragOver,
-    handleFolderDrop,
+    isDragOver, setIsDragOver, dropTargetId, setDropTargetId, statusMsg,
+    handleImportClick, handlePanelDrop, handleFolderDragOver, handleFolderDrop,
   };
 }

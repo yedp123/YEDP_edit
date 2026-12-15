@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CacheInfo } from '../contracts';
 import {
-  clearMorphCutCache,
   clearThumbnailSpriteCache,
   setCacheGenerationSuspended,
   useEditorStore,
@@ -103,12 +102,14 @@ export function CacheSettingsModal({ onClose }: CacheSettingsModalProps): React.
       webAudioRamPlayer.clearCache();
       clearThumbnailSpriteCache();
       clearWaveformPeakCache();
-      clearMorphCutCache();
 
       const res = await bridge.cache.purge(projectFilePath);
-      dispatchSilentMetadata({ type: 'clearProjectCachePaths' });
+      dispatchSilentMetadata({
+        type: 'clearProjectCachePaths',
+        cacheRoot: res.info.activeCacheRoot,
+      });
       setInfo(res.info);
-      setNotice(`Purged ${formatBytes(res.freedBytes)} of cached media.`);
+      setNotice(`Purged ${formatBytes(res.freedBytes)} of cache. AI_Media/ files preserved.`);
     } catch (err) {
       setCacheGenerationSuspended(false);
       setNotice(err instanceof Error ? err.message : 'Cache purge failed.');
@@ -202,6 +203,9 @@ export function CacheSettingsModal({ onClose }: CacheSettingsModalProps): React.
                 {info ? `${formatBytes(info.usedBytes)} / ${formatBytes(info.maxSizeBytes)}` : '—'}
               </span>
               <span>{info ? `${info.fileCount} cached file(s)` : ''}</span>
+            </div>
+            <div className={styles.notice} style={{ marginTop: 4 }}>
+              Only regenerable proxies, thumbnails, waveforms &amp; RAM audio are purged. Project AI_Media/ renders are preserved.
             </div>
           </div>
         </div>

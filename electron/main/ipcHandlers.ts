@@ -146,10 +146,8 @@ export function registerAllIpcHandlers(getWindow: () => BrowserWindow | null): v
   });
 
   ipcMain.handle('yedp:media:cleanAudio', async (_ev, req: AudioCleanupRequest) => {
-    assertSafeWorkerPaths(req.filePath, req.cacheRoot);
-    const out = await runAudioCleanup(req);
-    void enforceCacheLimit(req.cacheRoot);
-    return out;
+    assertSafeWorkerPaths(req.filePath, req.cacheRoot, req.projectFilePath);
+    return await runAudioCleanup(req);
   });
 
   ipcMain.handle('yedp:media:generateProxy', async (_ev, req: ProxyGenerateRequest) => {
@@ -204,10 +202,8 @@ export function registerAllIpcHandlers(getWindow: () => BrowserWindow | null): v
     downloadAndInstallAiMaskModel(jobId, (ev) => sendProgress(getWindow, ev))
   );
   ipcMain.handle('yedp:aiMask:generateMatte', async (_ev, req: AiMaskGenerateRequest) => {
-    assertSafeWorkerPaths(req.inputPath, req.cacheRoot);
-    const out = await generateAiSubjectMatte(req, (ev) => sendProgress(getWindow, ev));
-    void enforceCacheLimit(req.cacheRoot);
-    return out;
+    assertSafeWorkerPaths(req.inputPath, req.cacheRoot, req.projectFilePath);
+    return await generateAiSubjectMatte(req, (ev) => sendProgress(getWindow, ev));
   });
 
   ipcMain.handle('yedp:stemSplit:getStatus', async () => checkStemModelStatus());
@@ -216,9 +212,7 @@ export function registerAllIpcHandlers(getWindow: () => BrowserWindow | null): v
   );
   ipcMain.handle('yedp:stemSplit:splitClip', async (_ev, req: StemSplitRequest) => {
     assertSafeWorkerPaths(req.inputPath, req.projectFilePath, req.cacheRoot);
-    const out = await runStemSplit(req, (ev) => sendProgress(getWindow, ev));
-    void enforceCacheLimit(req.cacheRoot);
-    return out;
+    return await runStemSplit(req, (ev) => sendProgress(getWindow, ev));
   });
 
   ipcMain.handle('yedp:captions:getStatus', async () => checkWhisperStatus());
@@ -235,14 +229,12 @@ export function registerAllIpcHandlers(getWindow: () => BrowserWindow | null): v
     downloadAndInstallRife(jobId, (ev) => sendProgress(getWindow, ev))
   );
   ipcMain.handle('yedp:rife:interpolate', async (_ev, req: RifeInterpolateRequest) => {
-    assertSafeWorkerPaths(req.inputPath, req.cacheRoot);
-    const out = await interpolateClipRife(req, (ev) => sendProgress(getWindow, ev));
-    void enforceCacheLimit(req.cacheRoot);
-    return out;
+    assertSafeWorkerPaths(req.inputPath, req.cacheRoot, req.projectFilePath);
+    return await interpolateClipRife(req, (ev) => sendProgress(getWindow, ev));
   });
 
   ipcMain.handle('yedp:transitions:generateMorphCut', async (_ev, req: MorphCutGenerateRequest) => {
-    assertSafeWorkerPaths(req.inputPathA, req.inputPathB, req.cacheRoot);
+    assertSafeWorkerPaths(req.inputPathA, req.inputPathB, req.cacheRoot, req.projectFilePath);
     return generateMorphCutTransition(req, (ev) => sendProgress(getWindow, ev));
   });
 
@@ -251,10 +243,8 @@ export function registerAllIpcHandlers(getWindow: () => BrowserWindow | null): v
     downloadAndInstallInpaintModel(jobId, (ev) => sendProgress(getWindow, ev))
   );
   ipcMain.handle('yedp:inpaint:cleanRegion', async (_ev, req: InpaintClipRequest) => {
-    assertSafeWorkerPaths(req.inputPath, req.cacheRoot);
-    const out = await runInpaintClip(req, (ev) => sendProgress(getWindow, ev));
-    void enforceCacheLimit(req.cacheRoot);
-    return out;
+    assertSafeWorkerPaths(req.inputPath, req.cacheRoot, req.projectFilePath);
+    return await runInpaintClip(req, (ev) => sendProgress(getWindow, ev));
   });
 
   ipcMain.handle('yedp:system:listFonts', async () => listInstalledFonts());

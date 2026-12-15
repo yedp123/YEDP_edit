@@ -8,10 +8,10 @@ import {
   TrackKind,
   snapTicksToFrame,
 } from '../../contracts';
-import { TimelineTool, useEditorStore } from '../../shared';
+import { TimelineTool } from '../../shared';
 import { EditorCommand } from '../core';
 import { transportClock } from '../playback-engine';
-import { ClipDragPreview, computeClipDragPreview } from './clipDragHelper';
+import { GroupDragPreview, computeGroupDragPreview } from './clipGroupDragHelper';
 import {
   findAdjacentCutClip,
   startClipRollDrag,
@@ -35,11 +35,27 @@ export interface ClipPointerContext {
   readonly linkEnabled: boolean;
   readonly selectedClipIds: readonly string[];
   readonly selectClips: (ids: readonly string[]) => void;
-  readonly setDragPreview: (p: ClipDragPreview | null) => void;
+  readonly setGroupDragPreview: (p: GroupDragPreview | null) => void;
   readonly dispatch: (cmd: EditorCommand) => void;
   readonly beginTransaction: () => void;
   readonly previewCommand: (cmd: EditorCommand) => void;
   readonly commitTransaction: () => void;
+}
+
+let suppressedClickClipId: string | null = null;
+let suppressedClickExpiry = 0;
+
+function markClipJustDragged(clipId: string): void {
+  suppressedClickClipId = clipId;
+  suppressedClickExpiry = Date.now() + 250;
+}
+
+function consumeClipJustDragged(clipId: string): boolean {
+  if (suppressedClickClipId === clipId && Date.now() <= suppressedClickExpiry) {
+    suppressedClickClipId = null;
+    return true;
+  }
+  return false;
 }
 
 export function handleClipItemClick(
@@ -48,6 +64,8 @@ export function handleClipItemClick(
 ): void {
   e.stopPropagation();
   const { clip, trackLocked, pxPerSec, fps, activeTool, linkEnabled, selectedClipIds, selectClips, dispatch } = ctx;
+  if (consumeClipJustDragged(clip.id)) return;
+
   if (activeTool === 'blade') {
     if (trackLocked) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -82,21 +100,9 @@ export function startClipBodyDrag(
   ctx: ClipPointerContext
 ): void {
   const {
-    clip,
-    trackKind,
-    trackLocked,
-    trackIndex,
-    tracks,
-    markers,
-    pxPerSec,
-    fps,
-    activeTool,
-    snapEnabled,
-    linkEnabled,
-    selectedClipIds,
-    selectClips,
-    setDragPreview,
-    dispatch,
+    clip, trackKind, trackLocked, trackIndex, tracks, markers,
+    pxPerSec, fps, activeTool, snapEnabled, linkEnabled,
+    selectedClipIds, selectClips, setGroupDragPreview, dispatch,
   } = ctx;
   if (activeTool === 'blade' || e.button !== 0) return;
   if (activeTool === 'slip' || (e.altKey && e.shiftKey)) {
@@ -104,42 +110,46 @@ export function startClipBodyDrag(
     return;
   }
   e.stopPropagation();
-  const effectiveLinkOnDown = linkEnabled && !e.altKey;
-  const isLinkedSecondary =
-    selectedClipIds.length === 2 &&
+
+  const isSingleLinkedPair =
     clip.linkedClipId !== null &&
-    selectedClipIds[0] === clip.linkedClipId &&
-    selectedClipIds[1] === clip.id;
-  if (
-    !e.shiftKey &&
-    !e.ctrlKey &&
-    !e.metaKey &&
-    (!selectedClipIds.includes(clip.id) || isLinkedSecondary)
-  ) {
-    selectClips(resolveSelectionIds(clip, linkEnabled, e.altKey));
+    selectedClipIds.length === 2 &&
+    selectedClipIds.includes(clip.id) &&
+    selectedClipIds.includes(clip.linkedClipId);
+
+  let seedClipIds: readonly string[] = selectedClipIds;
+  let moveLinked = linkEnabled;
+
+  if (e.altKey && isSingleLinkedPair) {
+    seedClipIds = [clip.id];
+    moveLinked = false;
+    selectClips(seedClipIds);
+  } else if (!selectedClipIds.includes(clip.id)) {
+    const nextSel = resolveSelectionIds(clip, linkEnabled, e.altKey);
+    seedClipIds = nextSel;
+    moveLinked = linkEnabled && !e.altKey;
+    if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      selectClips(nextSel);
+    }
+  } else if (selectedClipIds.length <= 1) {
+    moveLinked = linkEnabled && !e.altKey;
   }
+
   if (trackLocked) return;
 
   const startX = e.clientX;
   const startY = e.clientY;
-  const origStart = clip.timelineStartTicks;
-  const origTrackId = tracks[trackIndex]?.id ?? clip.trackId;
   const targetEl = e.currentTarget;
   const scrollContainer = findTracksScrollContainer(targetEl);
   const origScrollLeft = scrollContainer?.scrollLeft ?? 0;
   const origScrollTop = scrollContainer?.scrollTop ?? 0;
   targetEl.setPointerCapture(e.pointerId);
+
   let didMove = false;
   let lastClientX = startX;
   let lastClientY = startY;
   let lastAlt = e.altKey;
-  let latestPreview: ClipDragPreview = {
-    targetTrackId: origTrackId,
-    nextStartTicks: origStart,
-    dxPx: 0,
-    dyPx: 0,
-    overwrite: e.altKey,
-  };
+  let latestPreview: GroupDragPreview | null = null;
 
   const updateClipDrag = (): void => {
     const scrollDx = (scrollContainer?.scrollLeft ?? 0) - origScrollLeft;
@@ -148,14 +158,15 @@ export function startClipBodyDrag(
     const dy = lastClientY - startY + scrollDy;
     if (!didMove && Math.abs(dx) < 3 && Math.abs(dy) < 6) return;
     didMove = true;
-    latestPreview = computeClipDragPreview({
-      clip,
-      trackKind,
-      trackIndex,
+    latestPreview = computeGroupDragPreview({
+      anchorClip: clip,
+      anchorTrackKind: trackKind,
+      anchorTrackIndex: trackIndex,
+      seedClipIds,
+      moveLinked,
       tracks,
       markers,
       playheadTicks: transportClock.getPlayheadTicks(),
-      origStartTicks: origStart,
       dxPx: dx,
       dyPx: dy,
       pxPerSec,
@@ -163,7 +174,7 @@ export function startClipBodyDrag(
       snapEnabled,
       altKey: lastAlt,
     });
-    setDragPreview(latestPreview);
+    setGroupDragPreview(latestPreview);
   };
 
   const scroller = createEdgeAutoScroller(scrollContainer, updateClipDrag);
@@ -184,17 +195,24 @@ export function startClipBodyDrag(
     targetEl.removeEventListener('pointermove', onMove);
     targetEl.removeEventListener('pointerup', onUp);
     targetEl.removeEventListener('pointercancel', onUp);
-    setDragPreview(null);
+    setGroupDragPreview(null);
+    if (didMove) {
+      markClipJustDragged(clip.id);
+    }
     if (
       didMove &&
-      (latestPreview.nextStartTicks !== origStart || latestPreview.targetTrackId !== origTrackId)
+      latestPreview &&
+      (latestPreview.deltaTicks !== 0 ||
+        latestPreview.videoTrackDelta !== 0 ||
+        latestPreview.audioTrackDelta !== 0)
     ) {
       dispatch({
-        type: 'moveClip',
-        clipId: clip.id,
-        targetTrackId: latestPreview.targetTrackId,
-        timelineStartTicks: latestPreview.nextStartTicks,
-        moveLinked: effectiveLinkOnDown && !upEvt.altKey,
+        type: 'moveClips',
+        clipIds: seedClipIds,
+        deltaTicks: latestPreview.deltaTicks,
+        videoTrackDelta: latestPreview.videoTrackDelta,
+        audioTrackDelta: latestPreview.audioTrackDelta,
+        moveLinked,
         overwrite: upEvt.altKey || latestPreview.overwrite,
       });
     }
@@ -211,19 +229,8 @@ export function startClipTrimDrag(
   ctx: ClipPointerContext
 ): void {
   const {
-    clip,
-    trackLocked,
-    tracks,
-    markers,
-    pxPerSec,
-    fps,
-    activeTool,
-    snapEnabled,
-    linkEnabled,
-    selectClips,
-    beginTransaction,
-    previewCommand,
-    commitTransaction,
+    clip, trackLocked, tracks, markers, pxPerSec, fps, activeTool,
+    snapEnabled, linkEnabled, selectClips, beginTransaction, previewCommand, commitTransaction,
   } = ctx;
   if (trackLocked || activeTool === 'blade' || e.button !== 0) return;
   if (e.altKey && !e.shiftKey) {
@@ -240,11 +247,15 @@ export function startClipTrimDrag(
   const origBoundary =
     edge === 'in' ? clip.timelineStartTicks : clip.timelineStartTicks + clip.durationTicks;
   const targetEl = e.currentTarget;
+  const scrollEl = findTracksScrollContainer(targetEl);
+  const startScrollLeft = scrollEl?.scrollLeft ?? 0;
+  let lastClientX = e.clientX;
   targetEl.setPointerCapture(e.pointerId);
   beginTransaction();
 
-  const onMove = (moveEvt: PointerEvent): void => {
-    const dx = moveEvt.clientX - startX;
+  const applyTrimAt = (clientX: number): void => {
+    const scrollDeltaPx = (scrollEl?.scrollLeft ?? 0) - startScrollLeft;
+    const dx = clientX - startX + scrollDeltaPx;
     const deltaTicks = Math.round((dx / pxPerSec) * TICKS_PER_SECOND);
     let nextBoundary = snapTicksToFrame(Math.max(0, origBoundary + deltaTicks), fps);
     if (snapEnabled) {
@@ -261,7 +272,16 @@ export function startClipTrimDrag(
     });
   };
 
+  const scroller = createEdgeAutoScroller(scrollEl, () => applyTrimAt(lastClientX));
+
+  const onMove = (moveEvt: PointerEvent): void => {
+    lastClientX = moveEvt.clientX;
+    scroller.updatePointer(moveEvt.clientX, moveEvt.clientY);
+    applyTrimAt(moveEvt.clientX);
+  };
+
   const onUp = (upEvt: PointerEvent): void => {
+    scroller.stop();
     if (targetEl.hasPointerCapture(upEvt.pointerId)) {
       targetEl.releasePointerCapture(upEvt.pointerId);
     }
@@ -275,6 +295,3 @@ export function startClipTrimDrag(
   targetEl.addEventListener('pointerup', onUp);
   targetEl.addEventListener('pointercancel', onUp);
 }
-
-// Keep unused-import guard clean
-void useEditorStore;

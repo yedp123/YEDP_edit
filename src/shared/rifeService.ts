@@ -92,6 +92,7 @@ export async function runRifeInterpolationForClip(
       fps: state.sequence.fps,
       mode,
       cacheRoot,
+      projectFilePath: store.projectFilePath,
     });
 
     const newAssetId = `${asset.id}__${mode}_${Date.now()}`;
@@ -119,6 +120,7 @@ export async function runRifeInterpolationForClip(
       fileSizeBytes: res.probe.fileSizeBytes,
       isOffline: false,
       proxyPath: null,
+      isInternalVariant: true,
     };
 
     const variant: ClipAssetVariant = {

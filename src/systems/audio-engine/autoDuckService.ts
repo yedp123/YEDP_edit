@@ -32,7 +32,11 @@ export async function autoDuckClipUnderDialogue(
   );
 
   if (overlappingDialogue.length === 0) {
-    return { ok: false, keyframeCount: 0, reason: 'No overlapping clips found on AUDIO 01.' };
+    return {
+      ok: false,
+      keyframeCount: 0,
+      reason: `No overlapping clips found on "${dialogueTrack.name}".`,
+    };
   }
 
   const bridge = window.yedpBridge;

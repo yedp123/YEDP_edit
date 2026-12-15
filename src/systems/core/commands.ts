@@ -26,17 +26,20 @@ import {
   reduceDeleteFolder,
   reduceImportAsset,
   reduceMoveAssetToFolder,
+  reduceMoveFolder,
   reduceRelinkAsset,
   reduceRemoveAssets,
   reduceRemoveTrack,
   reduceRenameAsset,
   reduceRenameFolder,
   reduceRenameProject,
+  reduceSetFolderColor,
   reduceSetTrackHeight,
   reduceUpdateSequenceSettings,
   reduceUpdateTrackFlags,
 } from './assetFolderReducers';
 import { reducePlaceClipsBatch } from './timelineBatchPlaceReducer';
+import { reduceMoveClips } from './timelineGroupMoveReducer';
 import { reduceMoveClip, reducePlaceClip } from './timelinePlaceMoveReducers';
 import { reduceTrimClip } from './timelineTrimReducer';
 import {
@@ -73,6 +76,8 @@ import { reduceCreateTitleClip, reduceUpdateClipTitle } from './titleReducers';
 import { reduceKeyframeCommand } from './keyframeReducers';
 import { reduceApplyStemSplit } from './stemSplitReducer';
 import { reduceAutoReframeSequence } from './autoReframeReducer';
+import { reduceReplaceAsset } from './assetReplaceReducer';
+import { applyProjectPathMap } from './projectPathResolver';
 
 export type { EditorCommand };
 
@@ -99,6 +104,10 @@ export function reduceEditorCommand(state: ProjectState, cmd: EditorCommand): Pr
       return reduceRenameFolder(state, cmd.folderId, cmd.name);
     case 'deleteFolder':
       return reduceDeleteFolder(state, cmd.folderId);
+    case 'moveFolder':
+      return reduceMoveFolder(state, cmd.folderId, cmd.targetParentId);
+    case 'setFolderColor':
+      return reduceSetFolderColor(state, cmd.folderId, cmd.color);
     case 'importAsset':
       return reduceImportAsset(state, cmd.asset);
     case 'renameAsset':
@@ -111,14 +120,18 @@ export function reduceEditorCommand(state: ProjectState, cmd: EditorCommand): Pr
       return reduceRemoveAssets(state, cmd.assetIds);
     case 'relinkAsset':
       return reduceRelinkAsset(state, cmd.assetId, cmd);
+    case 'replaceAsset':
+      return reduceReplaceAsset(state, cmd);
     case 'clearProjectCachePaths':
-      return reduceClearProjectCachePaths(state);
+      return reduceClearProjectCachePaths(state, cmd.cacheRoot);
     case 'placeClip':
       return reducePlaceClip(state, cmd);
     case 'placeClipsBatch':
       return reducePlaceClipsBatch(state, cmd);
     case 'moveClip':
       return reduceMoveClip(state, cmd);
+    case 'moveClips':
+      return reduceMoveClips(state, cmd);
     case 'trimClip':
       return reduceTrimClip(state, cmd);
     case 'splitClip':
@@ -209,5 +222,7 @@ export function reduceEditorCommand(state: ProjectState, cmd: EditorCommand): Pr
       return reduceApplyStemSplit(state, cmd);
     case 'autoReframeSequence':
       return reduceAutoReframeSequence(state, cmd);
+    case 'remapProjectFilePaths':
+      return applyProjectPathMap(state, cmd.pathMap);
   }
 }

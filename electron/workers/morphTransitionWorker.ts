@@ -7,8 +7,8 @@ import {
   MorphCutGenerateResult,
   clampMorphCutFrames,
 } from '../../src/contracts';
-import { enforceCacheLimit } from '../main/cacheManager';
 import { processWatchdog } from '../main/processWatchdog';
+import { resolveProjectAiMediaDir } from '../main/projectMediaPaths';
 import { getFfmpegPath } from './binaryLookup';
 import { ProgressSink } from './jobManager';
 
@@ -55,16 +55,24 @@ function computeEvenSize(w: number, h: number): { readonly width: number; readon
   };
 }
 
-export function resolveMorphOutputPath(cacheRoot: string, cacheKey: string): string {
+export function resolveMorphOutputPath(
+  cacheRoot: string,
+  cacheKey: string,
+  projectFilePath?: string | null
+): string {
   const safeKey = cacheKey.replace(/[^a-f0-9]/gi, '').toLowerCase() || '00000000';
-  return path.join(cacheRoot, 'transitions', `morph_${safeKey}.mp4`);
+  const dir =
+    projectFilePath !== undefined
+      ? resolveProjectAiMediaDir(projectFilePath, 'Transitions')
+      : path.join(cacheRoot, 'transitions');
+  return path.join(dir, `morph_${safeKey}.mp4`);
 }
 
 export async function generateMorphCutTransition(
   req: MorphCutGenerateRequest,
   onProgress: ProgressSink
 ): Promise<MorphCutGenerateResult> {
-  const outputPath = resolveMorphOutputPath(req.cacheRoot, req.cacheKey);
+  const outputPath = resolveMorphOutputPath(req.cacheRoot, req.cacheKey, req.projectFilePath ?? null);
   processWatchdog.clearCancelled(req.jobId);
   try {
     const existing = await fs.promises.stat(outputPath);
@@ -181,7 +189,6 @@ export async function generateMorphCutTransition(
     );
 
     await fs.promises.rename(partPath, outputPath);
-    await enforceCacheLimit(req.cacheRoot);
 
     onProgress({
       jobId: req.jobId,

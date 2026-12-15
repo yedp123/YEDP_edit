@@ -4,6 +4,7 @@ import { useEditorStore } from '../../shared';
 import { transportClock } from '../playback-engine';
 import { MarkerPropertiesPopover } from './MarkerPropertiesPopover';
 import { pxToTicks, ticksToPx } from './timelineGeometry';
+import { computeRulerTicks } from './timelineRulerTicks';
 import { createEdgeAutoScroller, findTracksScrollContainer } from './timelineAutoScroll';
 import overlayStyles from './TimelineOverlays.module.css';
 import styles from './TimelinePanel.module.css';
@@ -14,6 +15,8 @@ interface TimelineRulerProps {
   readonly fps: RationalFps;
   readonly markers: readonly TimelineMarker[];
   readonly selectedMarkerId: string | null;
+  readonly visibleStartPx: number;
+  readonly visibleEndPx: number;
   readonly onSelectMarker: (markerId: string | null) => void;
 }
 
@@ -23,6 +26,8 @@ export function TimelineRuler({
   fps,
   markers,
   selectedMarkerId,
+  visibleStartPx,
+  visibleEndPx,
   onSelectMarker,
 }: TimelineRulerProps): React.ReactElement {
   const dispatch = useEditorStore((s) => s.dispatch);
@@ -55,35 +60,17 @@ export function TimelineRuler({
     });
   }, [fps, pxPerSec]);
 
-  const stepSec =
-    pxPerSec > 90
-      ? 1
-      : pxPerSec > 45
-        ? 2
-        : pxPerSec > 18
-          ? 5
-          : pxPerSec > 8
-            ? 15
-            : pxPerSec > 3
-              ? 30
-              : pxPerSec > 1
-                ? 60
-                : pxPerSec > 0.35
-                  ? 180
-                  : 600;
-
-  const ticks = useMemo(() => {
-    const totalSec = Math.ceil(widthPx / pxPerSec);
-    const items: { sec: number; left: number; label: string }[] = [];
-    for (let s = 0; s <= totalSec; s += stepSec) {
-      items.push({
-        sec: s,
-        left: s * pxPerSec,
-        label: formatTimecode(s * TICKS_PER_SECOND, fps).slice(0, 8),
-      });
-    }
-    return items;
-  }, [widthPx, pxPerSec, stepSec, fps]);
+  const ticks = useMemo(
+    () =>
+      computeRulerTicks({
+        widthPx,
+        pxPerSec,
+        fps,
+        visibleStartPx,
+        visibleEndPx,
+      }),
+    [widthPx, pxPerSec, fps, visibleStartPx, visibleEndPx]
+  );
 
   const seekFromPointer = (e: React.PointerEvent<HTMLDivElement>): void => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -196,7 +183,11 @@ export function TimelineRuler({
       title="Click or drag to scrub"
     >
       {ticks.map((t) => (
-        <span key={t.sec} className={styles.rulerTick} style={{ left: t.left }}>
+        <span
+          key={t.key}
+          className={t.isMajor ? styles.rulerTick : styles.rulerSubTick}
+          style={{ left: t.left }}
+        >
           {t.label}
         </span>
       ))}

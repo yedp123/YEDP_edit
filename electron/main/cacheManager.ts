@@ -209,7 +209,7 @@ export async function purgeCache(
   projectFilePath: string | null
 ): Promise<{ freedBytes: number; info: CacheInfo }> {
   const killed = processWatchdog.killJobsMatching(
-    /^(?:thumb|wf|wav|proxy|clean|aimask|stem|rife|morph|inpaint-clip|sil-wf)-/
+    /^(?:thumb|wf|wav|proxy|sil-wf)-/
   );
   if (killed > 0) {
     await new Promise<void>((resolve) => setTimeout(resolve, 35));

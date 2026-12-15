@@ -3,6 +3,7 @@ import {
   Ticks,
   TimelineClip,
   TimelineTrack,
+  computeClipSourceSpanTicks,
   snapTicksToFrame,
   ticksPerFrame,
 } from '../../contracts';
@@ -31,8 +32,7 @@ function getSlipBounds(
   if (clip.params.freezeFrame || clip.title || clip.isAdjustment) return null;
   const asset = findAssetById(state, clip.assetId);
   if (!asset || asset.kind === 'image' || asset.durationTicks <= 0) return null;
-  const speed = clip.params.speed > 0 ? clip.params.speed : 1;
-  const sourceSpan = Math.round(clip.durationTicks * speed);
+  const sourceSpan = computeClipSourceSpanTicks(clip, clip.durationTicks);
   const maxSourceIn = Math.max(0, asset.durationTicks - sourceSpan);
   return { minSourceIn: 0, maxSourceIn };
 }
@@ -112,7 +112,7 @@ function computeRollDeltaBounds(
   const leftSpeed = !leftFreeze && left.params.speed > 0 ? left.params.speed : 1;
   const leftRev = !leftFreeze && Boolean(left.params.reversed);
   const leftBounded = !leftFreeze && Boolean(leftAsset && leftAsset.kind !== 'image' && leftAsset.durationTicks > 0);
-  const leftCurOut = left.sourceInTicks + Math.round(left.durationTicks * leftSpeed);
+  const leftCurOut = left.sourceInTicks + computeClipSourceSpanTicks(left, left.durationTicks);
   const leftMaxExtend = leftFreeze
     ? Number.MAX_SAFE_INTEGER
     : leftRev
@@ -126,7 +126,7 @@ function computeRollDeltaBounds(
   const rightSpeed = !rightFreeze && right.params.speed > 0 ? right.params.speed : 1;
   const rightRev = !rightFreeze && Boolean(right.params.reversed);
   const rightBounded = !rightFreeze && Boolean(rightAsset && rightAsset.kind !== 'image' && rightAsset.durationTicks > 0);
-  const rightCurOut = right.sourceInTicks + Math.round(right.durationTicks * rightSpeed);
+  const rightCurOut = right.sourceInTicks + computeClipSourceSpanTicks(right, right.durationTicks);
   const rightMaxExtendLeft = rightFreeze
     ? Number.MAX_SAFE_INTEGER
     : rightRev

@@ -6,6 +6,7 @@ import {
   isValidTicks,
 } from '../../contracts';
 import { normalizeProjectClipsAudio } from './serializerHelpers';
+import { VALID_FOLDER_COLORS } from './folderReducers';
 
 export const PROJECT_FILE_EXTENSION = '.yedp.json';
 
@@ -32,6 +33,11 @@ function assertFolderHierarchyValid(state: ProjectState): void {
   for (const folder of state.folders) {
     assertNonEmptyString(folder.id, 'folder.id');
     assertNonEmptyString(folder.name, 'folder.name');
+    if (folder.color !== undefined && !VALID_FOLDER_COLORS.has(folder.color)) {
+      throw new ProjectSerializationError(
+        `Invalid folder color "${String(folder.color)}" on "${folder.id}"`
+      );
+    }
     if (folderMap.has(folder.id)) {
       throw new ProjectSerializationError(`Duplicate folder id "${folder.id}"`);
     }
@@ -61,6 +67,7 @@ function assertTracksAndClipsValid(state: ProjectState, assetIds: ReadonlySet<st
 
   for (const track of state.tracks) {
     assertNonEmptyString(track.id, 'track.id');
+    assertNonEmptyString(track.name, 'track.name');
     if (trackIds.has(track.id)) {
       throw new ProjectSerializationError(`Duplicate track id "${track.id}"`);
     }

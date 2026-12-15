@@ -77,6 +77,9 @@ export function resolveEffectiveGrade(p: GradeParams): GradeParams {
     grainSize: p.grainSize ?? 50,
     halation: (p.halation ?? 0) * t,
     deflicker: (p.deflicker ?? 0) * t,
+    lutPath: p.lutPath ?? null,
+    lutName: p.lutName ?? null,
+    lutIntensity: (p.lutIntensity ?? 100) * t,
   };
 }
 
@@ -183,7 +186,8 @@ export function isDefaultGrade(p: GradeParams): boolean {
     Math.abs(eff.highlightTint) < 0.001 &&
     Math.abs(eff.grainAmount ?? 0) < 0.001 &&
     Math.abs(eff.halation ?? 0) < 0.001 &&
-    Math.abs(eff.deflicker ?? 0) < 0.001
+    Math.abs(eff.deflicker ?? 0) < 0.001 &&
+    !(Boolean(eff.lutPath && eff.lutPath.trim()) && (eff.lutIntensity ?? 100) > 0.001)
   );
 }
 

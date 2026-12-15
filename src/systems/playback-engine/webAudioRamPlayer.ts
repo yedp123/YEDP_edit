@@ -14,7 +14,7 @@ import {
 } from '../audio-engine';
 import { evaluateClipParamsAtTicks, findAssetById } from '../core';
 import { findActiveAndNextClip, isTrackAudible } from './decoderSlotHelpers';
-import { WebAudioBufferCache } from './webAudioBufferCache';
+import { WebAudioBufferCache, buildAudioBufferCacheKey } from './webAudioBufferCache';
 import {
   SCRUB_THROTTLE_MS,
   collectTimelineReferencedAudioTargets,
@@ -81,7 +81,10 @@ export class WebAudioRamPlayer {
 
     const decodedAssetIds = new Set<string>();
     for (const t of targets) {
-      if (this.cache.has(t.effectivePath) || this.cache.has(t.asset.filePath)) {
+      if (
+        this.cache.has(buildAudioBufferCacheKey(t.effectivePath, t.asset)) ||
+        this.cache.has(buildAudioBufferCacheKey(t.asset.filePath, t.asset))
+      ) {
         decodedAssetIds.add(t.asset.id);
       }
     }
@@ -111,10 +114,12 @@ export class WebAudioRamPlayer {
           if (!asset) continue;
           const effPath = resolveEffectiveAudioPath(asset, active.params.audio);
           this.cache.ensurePathDecoded(asset, effPath, projectFilePath);
-          const actualPath = this.cache.has(effPath) ? effPath : asset.filePath;
-          const buf = this.cache.get(actualPath);
+          const effKey = buildAudioBufferCacheKey(effPath, asset);
+          const fallbackKey = buildAudioBufferCacheKey(asset.filePath, asset);
+          const actualKey = this.cache.has(effKey) ? effKey : fallbackKey;
+          const buf = this.cache.get(actualKey);
           if (!buf) continue;
-          this.cache.touch(actualPath, nowMs);
+          this.cache.touch(actualKey, nowMs);
           const offSec = ticksToSeconds(computeClipSourceTicks(active, playheadTicks));
           playWebAudioScrubGrain(buf, offSec, evalAudio);
         }
@@ -148,10 +153,12 @@ export class WebAudioRamPlayer {
       const effPath = resolveEffectiveAudioPath(asset, active.params.audio);
       this.cache.ensurePathDecoded(asset, effPath, projectFilePath);
 
-      const actualPath = this.cache.has(effPath) ? effPath : asset.filePath;
-      const rawBuffer = this.cache.get(actualPath);
+      const effKey = buildAudioBufferCacheKey(effPath, asset);
+      const fallbackKey = buildAudioBufferCacheKey(asset.filePath, asset);
+      const actualKey = this.cache.has(effKey) ? effKey : fallbackKey;
+      const rawBuffer = this.cache.get(actualKey);
       if (!rawBuffer) continue;
-      this.cache.touch(actualPath, nowMs);
+      this.cache.touch(actualKey, nowMs);
       decodedAssetIds.add(asset.id);
 
       if (!evalAudio.bypassFx && evalAudio.limiterEnabled) {
@@ -164,9 +171,9 @@ export class WebAudioRamPlayer {
       const hasSpeedRamp = Boolean(active.keyframes?.speed && active.keyframes.speed.length > 0);
       const effectiveRate = Math.min(4, Math.max(0.25, safeRate * clipSpeed));
       const buffer = clipReversed
-        ? this.cache.getReversedBuffer(audioCtx, actualPath, rawBuffer)
+        ? this.cache.getReversedBuffer(audioCtx, actualKey, rawBuffer)
         : rawBuffer;
-      const sourcePathKey = `${actualPath}::${asset.fileSizeBytes}${clipReversed ? '::rev' : ''}`;
+      const sourcePathKey = `${actualKey}${clipReversed ? '::rev' : ''}`;
 
       const elapsedTicks = Math.max(0, playheadTicks - active.timelineStartTicks);
       const consumedSec = ticksToSeconds(computeClipSourceSpanTicks(active, elapsedTicks));

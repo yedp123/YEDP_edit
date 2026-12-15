@@ -1,12 +1,18 @@
 import {
   MediaAsset,
-  ProjectFolder,
   ProjectState,
   assertNonNegativeTicks,
   assertValidRationalFps,
 } from '../../contracts';
 import { pruneTrackTransitions } from './timelineMetaReducers';
 
+export {
+  reduceCreateFolder,
+  reduceDeleteFolder,
+  reduceMoveFolder,
+  reduceRenameFolder,
+  reduceSetFolderColor,
+} from './folderReducers';
 export {
   reduceAddTrack,
   reduceRemoveTrack,
@@ -15,59 +21,6 @@ export {
   reduceUpdateSequenceSettings,
   reduceUpdateTrackFlags,
 } from './sequenceTrackReducers';
-
-export function reduceCreateFolder(
-  state: ProjectState,
-  folderId: string,
-  name: string,
-  parentId: string | null
-): ProjectState {
-  const cleanName = name.trim();
-  if (!folderId || !cleanName) return state;
-  if (state.folders.some((f) => f.id === folderId)) return state;
-  if (parentId !== null && !state.folders.some((f) => f.id === parentId)) return state;
-
-  const folder: ProjectFolder = { id: folderId, name: cleanName, parentId };
-  return { ...state, folders: [...state.folders, folder] };
-}
-
-export function reduceRenameFolder(
-  state: ProjectState,
-  folderId: string,
-  name: string
-): ProjectState {
-  const cleanName = name.trim();
-  if (!cleanName) return state;
-  const idx = state.folders.findIndex((f) => f.id === folderId);
-  const target = idx >= 0 ? state.folders[idx] : undefined;
-  if (!target || target.name === cleanName) return state;
-
-  const folders = state.folders.slice();
-  folders[idx] = { ...target, name: cleanName };
-  return { ...state, folders };
-}
-
-export function reduceDeleteFolder(state: ProjectState, folderId: string): ProjectState {
-  if (!state.folders.some((f) => f.id === folderId)) return state;
-
-  const deletedIds = new Set<string>([folderId]);
-  let expanded = true;
-  while (expanded) {
-    expanded = false;
-    for (const f of state.folders) {
-      if (f.parentId !== null && deletedIds.has(f.parentId) && !deletedIds.has(f.id)) {
-        deletedIds.add(f.id);
-        expanded = true;
-      }
-    }
-  }
-
-  const folders = state.folders.filter((f) => !deletedIds.has(f.id));
-  const assets = state.assets.map((a) =>
-    a.folderId !== null && deletedIds.has(a.folderId) ? { ...a, folderId: null } : a
-  );
-  return { ...state, folders, assets };
-}
 
 export function reduceImportAsset(state: ProjectState, asset: MediaAsset): ProjectState {
   if (!asset.id || state.assets.some((a) => a.id === asset.id)) return state;
@@ -241,13 +194,25 @@ export function reduceRelinkAsset(
   return { ...state, assets };
 }
 
-export function reduceClearProjectCachePaths(state: ProjectState): ProjectState {
+function isDisposableCachePath(p: string | null | undefined, cacheRoot?: string): boolean {
+  if (!p) return false;
+  const norm = p.replace(/\\/g, '/').toLowerCase();
+  if (norm.includes('/ai_media/') || norm.includes('/exports_ai/')) return false;
+  if (cacheRoot) {
+    const normRoot = cacheRoot.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    if (normRoot && norm.startsWith(`${normRoot}/`)) return true;
+  }
+  return /[\\/](?:\.?yedp-cache|yedp-cache|cache)[\\/]/i.test(p);
+}
+
+export function reduceClearProjectCachePaths(state: ProjectState, cacheRoot?: string): ProjectState {
   let assetsChanged = false;
   const assets = state.assets.map((asset) => {
+    const clearCleanedAudio = isDisposableCachePath(asset.cleanedAudioPath, cacheRoot);
     if (
       asset.proxyPath ||
       asset.waveformPath ||
-      asset.cleanedAudioPath ||
+      (clearCleanedAudio && asset.cleanedAudioPath) ||
       asset.thumbnailPath
     ) {
       assetsChanged = true;
@@ -255,7 +220,7 @@ export function reduceClearProjectCachePaths(state: ProjectState): ProjectState 
         ...asset,
         proxyPath: null,
         waveformPath: null,
-        cleanedAudioPath: null,
+        cleanedAudioPath: clearCleanedAudio ? null : asset.cleanedAudioPath,
         thumbnailPath: null,
       };
     }
@@ -267,16 +232,21 @@ export function reduceClearProjectCachePaths(state: ProjectState): ProjectState 
   const tracks = state.tracks.map((track) => {
     let clipsChanged = false;
     const clips = track.clips.map((clip) => {
-      const hasClean = Boolean(clip.params.audio.cleanedCachePath);
-      const hasMatte = Boolean(clip.params.mask.aiMattePath || clip.params.mask.aiMatteEnabled);
+      const clearClean =
+        Boolean(clip.params.audio.cleanedCachePath) &&
+        isDisposableCachePath(clip.params.audio.cleanedCachePath, cacheRoot);
+      const clearMatte =
+        Boolean(clip.params.mask.aiMattePath || clip.params.mask.aiMatteEnabled) &&
+        isDisposableCachePath(clip.params.mask.aiMattePath, cacheRoot);
       const activeAsset = assetById.get(clip.assetId);
       const activeVariant = clip.upscaledVariants?.find((v) => v.assetId === clip.assetId);
       const isCachedVariant =
         Boolean(clip.originalAssetId && clip.assetId !== clip.originalAssetId) &&
+        Boolean(activeAsset && isDisposableCachePath(activeAsset.filePath, cacheRoot)) &&
         (activeVariant?.mode === 'inpaint-clean' ||
           Boolean(activeVariant?.mode.startsWith('rife-')) ||
           Boolean(activeAsset && /[\\/](?:\.?yedp-cache)[\\/]/i.test(activeAsset.filePath)));
-      if (!hasClean && !hasMatte && !isCachedVariant) return clip;
+      if (!clearClean && !clearMatte && !isCachedVariant) return clip;
       clipsChanged = true;
       return {
         ...clip,
@@ -289,8 +259,8 @@ export function reduceClearProjectCachePaths(state: ProjectState): ProjectState 
           : {}),
         params: {
           ...clip.params,
-          audio: hasClean ? { ...clip.params.audio, cleanedCachePath: null } : clip.params.audio,
-          mask: hasMatte
+          audio: clearClean ? { ...clip.params.audio, cleanedCachePath: null } : clip.params.audio,
+          mask: clearMatte
             ? { ...clip.params.mask, aiMattePath: null, aiMatteEnabled: false }
             : clip.params.mask,
         },

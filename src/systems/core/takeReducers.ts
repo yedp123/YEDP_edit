@@ -8,6 +8,7 @@ import {
   ticksPerFrame,
 } from '../../contracts';
 import { findAssetById, findClipLocation } from './projectFactory';
+import { clampClipFadesToDuration, pruneTrackTransitions } from './timelineMetaReducers';
 
 export interface AddClipTakeCommand {
   readonly type: 'addClipTake';
@@ -83,15 +84,31 @@ function applyTakeToClip(
     return { ...clip, takes: nextTakes, activeTakeIndex: nextIdx };
   }
   const clamped = clampDurationForTakeAsset(clip, asset, newTake.sourceInTicks ?? 0, fps);
-  return {
-    ...clip,
+  const {
+    originalAssetId: _oa,
+    originalSourceInTicks: _osi,
+    originalDurationTicks: _od,
+    upscaledVariants: _uv,
+    ...restClip
+  } = clip;
+  void _oa;
+  void _osi;
+  void _od;
+  void _uv;
+  return clampClipFadesToDuration({
+    ...restClip,
     assetId: newTake.assetId,
     name: newTake.name,
     sourceInTicks: clamped.sourceInTicks,
     durationTicks: clamped.durationTicks,
     takes: nextTakes,
     activeTakeIndex: nextIdx,
-  };
+    params: {
+      ...clip.params,
+      mask: { ...clip.params.mask, aiMattePath: null, aiMatteEnabled: false },
+      audio: { ...clip.params.audio, cleanedCachePath: null },
+    },
+  });
 }
 
 export function reduceAddClipTake(state: ProjectState, cmd: AddClipTakeCommand): ProjectState {
@@ -121,24 +138,26 @@ export function reduceAddClipTake(state: ProjectState, cmd: AddClipTakeCommand):
 
   return {
     ...state,
-    tracks: state.tracks.map((track) => ({
-      ...track,
-      clips: track.clips.map((c) => {
-        if (c.id === loc.clip.id) {
-          return applyTakeToClip(c, asset, newTake, switchToNew, state.sequence.fps);
-        }
-        if (canUpdatePartner && partnerLoc && c.id === partnerLoc.clip.id) {
-          return applyTakeToClip(
-            c,
-            asset,
-            { ...newTake, id: `${newTake.id}-av` },
-            switchToNew,
-            state.sequence.fps
-          );
-        }
-        return c;
-      }),
-    })),
+    tracks: state.tracks.map((track) =>
+      pruneTrackTransitions({
+        ...track,
+        clips: track.clips.map((c) => {
+          if (c.id === loc.clip.id) {
+            return applyTakeToClip(c, asset, newTake, switchToNew, state.sequence.fps);
+          }
+          if (canUpdatePartner && partnerLoc && c.id === partnerLoc.clip.id) {
+            return applyTakeToClip(
+              c,
+              asset,
+              { ...newTake, id: `${newTake.id}-av` },
+              switchToNew,
+              state.sequence.fps
+            );
+          }
+          return c;
+        }),
+      })
+    ),
   };
 }
 
@@ -166,15 +185,31 @@ function switchSingleClipTake(
     targetTake.sourceInTicks ?? 0,
     state.sequence.fps
   );
-  return {
-    ...clip,
+  const {
+    originalAssetId: _oa,
+    originalSourceInTicks: _osi,
+    originalDurationTicks: _od,
+    upscaledVariants: _uv,
+    ...restClip
+  } = clip;
+  void _oa;
+  void _osi;
+  void _od;
+  void _uv;
+  return clampClipFadesToDuration({
+    ...restClip,
     assetId: targetTake.assetId,
     name: targetTake.name,
     sourceInTicks: clamped.sourceInTicks,
     durationTicks: clamped.durationTicks,
     takes: syncedTakes,
     activeTakeIndex: nextIdx,
-  };
+    params: {
+      ...clip.params,
+      mask: { ...clip.params.mask, aiMattePath: null, aiMatteEnabled: false },
+      audio: { ...clip.params.audio, cleanedCachePath: null },
+    },
+  });
 }
 
 export function reduceSwitchClipTake(state: ProjectState, cmd: SwitchClipTakeCommand): ProjectState {
@@ -188,22 +223,24 @@ export function reduceSwitchClipTake(state: ProjectState, cmd: SwitchClipTakeCom
 
   return {
     ...state,
-    tracks: state.tracks.map((track) => ({
-      ...track,
-      clips: track.clips.map((c) => {
-        if (c.id === loc.clip.id) return switchSingleClipTake(state, c, cmd.takeIndex);
-        if (
-          partnerLoc &&
-          !partnerLoc.track.locked &&
-          c.id === partnerLoc.clip.id &&
-          c.takes &&
-          cmd.takeIndex < c.takes.length
-        ) {
-          return switchSingleClipTake(state, c, cmd.takeIndex);
-        }
-        return c;
-      }),
-    })),
+    tracks: state.tracks.map((track) =>
+      pruneTrackTransitions({
+        ...track,
+        clips: track.clips.map((c) => {
+          if (c.id === loc.clip.id) return switchSingleClipTake(state, c, cmd.takeIndex);
+          if (
+            partnerLoc &&
+            !partnerLoc.track.locked &&
+            c.id === partnerLoc.clip.id &&
+            c.takes &&
+            cmd.takeIndex < c.takes.length
+          ) {
+            return switchSingleClipTake(state, c, cmd.takeIndex);
+          }
+          return c;
+        }),
+      })
+    ),
   };
 }
 
@@ -229,7 +266,10 @@ export function reduceRemoveClipTake(state: ProjectState, cmd: RemoveClipTakeCom
     ...state,
     tracks: state.tracks.map((track) =>
       track.id === loc.track.id
-        ? { ...track, clips: track.clips.map((c) => (c.id === loc.clip.id ? finalClip : c)) }
+        ? pruneTrackTransitions({
+            ...track,
+            clips: track.clips.map((c) => (c.id === loc.clip.id ? finalClip : c)),
+          })
         : track
     ),
   };

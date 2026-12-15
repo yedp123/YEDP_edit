@@ -1,5 +1,11 @@
 import { clearThumbnailSpriteCache, useEditorStore, verifyAndHealProjectProxies } from '../shared';
-import { deserializeProject, serializeProject } from '../systems/core';
+import {
+  deserializeProject,
+  getProjectDirFromFilePath,
+  relativizeProjectPaths,
+  resolveProjectPaths,
+  serializeProject,
+} from '../systems/core';
 import { transportClock, webAudioRamPlayer } from '../systems/playback-engine';
 import { clearWaveformPeakCache } from '../systems/timeline-ui';
 
@@ -7,7 +13,8 @@ async function loadProjectContent(filePath: string, content: string): Promise<vo
   const bridge = window.yedpBridge;
   if (!bridge) return;
 
-  const project = deserializeProject(content);
+  const projectDir = getProjectDirFromFilePath(filePath);
+  const project = resolveProjectPaths(deserializeProject(content), projectDir);
   transportClock.pause();
   transportClock.seek(0, true);
   webAudioRamPlayer.clearCache();
@@ -27,6 +34,13 @@ async function loadProjectContent(filePath: string, content: string): Promise<vo
           assetId: asset.id,
           filePath: asset.filePath,
           isOffline: true,
+        });
+      } else if (exists && asset.isOffline) {
+        useEditorStore.getState().dispatchSilentMetadata({
+          type: 'relinkAsset',
+          assetId: asset.id,
+          filePath: asset.filePath,
+          isOffline: false,
         });
       }
     }
@@ -95,8 +109,21 @@ export async function saveProjectToDisk(saveAs = false): Promise<boolean> {
     state.dispatch({ type: 'renameProject', projectName: fileStem });
   }
 
+  const preSave = useEditorStore.getState().project;
+  const consolidated = await bridge.project
+    .consolidateAiMedia({ project: preSave, targetProjectFilePath: targetPath })
+    .catch(() => ({ relocatedCount: 0, pathMap: {} }));
+  if (consolidated.relocatedCount > 0) {
+    useEditorStore.getState().dispatchSilentMetadata({
+      type: 'remapProjectFilePaths',
+      pathMap: consolidated.pathMap,
+    });
+  }
+
   const latest = useEditorStore.getState().project;
-  const jsonText = serializeProject(latest);
+  const projectDir = getProjectDirFromFilePath(targetPath);
+  const portable = relativizeProjectPaths(latest, projectDir);
+  const jsonText = serializeProject(portable);
   await bridge.project.writeTextFile(targetPath, jsonText);
   useEditorStore.getState().setProjectFilePath(targetPath);
   useEditorStore.getState().markSaved();

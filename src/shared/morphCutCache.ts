@@ -109,6 +109,7 @@ export function ensureMorphCutGenerated(opts: {
         height: seqHeight,
         fps,
         cacheRoot,
+        projectFilePath,
       });
       morphPathCache.set(cacheKey, res.outputPath);
       failedKeys.delete(cacheKey);

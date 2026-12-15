@@ -1,8 +1,18 @@
 export const YEDP_ASSETS_MIME = 'application/x-yedp-assets';
 export const YEDP_ASSET_SINGLE_MIME = 'application/x-yedp-asset';
+export const YEDP_FOLDER_MIME = 'application/x-yedp-folder';
 
 export function isInternalAssetDrag(dt: DataTransfer): boolean {
   return dt.types.includes(YEDP_ASSETS_MIME) || dt.types.includes(YEDP_ASSET_SINGLE_MIME);
+}
+
+export function isInternalFolderDrag(dt: DataTransfer): boolean {
+  return dt.types.includes(YEDP_FOLDER_MIME);
+}
+
+export function parseDraggedFolderId(dt: DataTransfer): string | null {
+  const id = dt.getData(YEDP_FOLDER_MIME).trim();
+  return id.length > 0 ? id : null;
 }
 
 export function parseDraggedAssetIds(dt: DataTransfer): string[] {

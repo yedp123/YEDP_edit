@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TimelineClip, TrackKind } from '../../contracts';
 import {
   copyGradeFromStoreSelection,
@@ -16,7 +16,7 @@ import {
   applySeamlessCutRecommendation,
   findAdjacentSeamPair,
 } from './seamlessCutAction';
-import { findAlignedPartnerClip } from './timelineLinkHelpers';
+import { findAlignedPartnerClip, findLinkableSelectedPair } from './timelineLinkHelpers';
 import styles from './TimelinePopovers.module.css';
 
 interface ClipContextMenuProps {
@@ -42,9 +42,28 @@ export function ClipContextMenu({
   const project = useEditorStore((s) => s.project);
   const proxyEnabled = useEditorStore((s) => s.proxyEnabled);
   const copiedGrade = useEditorStore((s) => s.copiedGrade);
+  const selectedClipIds = useEditorStore((s) => s.selectedClipIds);
+  const requestRevealAsset = useEditorStore((s) => s.requestRevealAsset);
   const dispatch = useEditorStore((s) => s.dispatch);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [openSub, setOpenSub] = useState<'speed' | 'conform' | 'audio' | null>(null);
+  const [pos, setPos] = useState<{ readonly left: number; readonly top: number }>({
+    left: Math.max(8, Math.min(x, window.innerWidth - 224)),
+    top: Math.max(8, Math.min(y, window.innerHeight - 400)),
+  });
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const clampedLeft = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8));
+    const clampedTop = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8));
+    setPos((prev) =>
+      prev.left === clampedLeft && prev.top === clampedTop
+        ? prev
+        : { left: clampedLeft, top: clampedTop }
+    );
+  }, [x, y, clip.id, selectedClipIds.length]);
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent): void => {
@@ -65,6 +84,7 @@ export function ClipContextMenu({
 
   const alignedPartner =
     clip.linkedClipId === null ? findAlignedPartnerClip(tracks, clip, trackKind) : null;
+  const linkablePair = findLinkableSelectedPair(tracks, selectedClipIds);
   const canToggleLink = clip.linkedClipId !== null || alignedPartner !== null;
   const clipTrack = tracks.find((t) => t.id === clip.trackId);
   const adjacentSeam =
@@ -72,14 +92,11 @@ export function ClipContextMenu({
       ? findAdjacentSeamPair(clipTrack, clip.id)
       : null;
 
-  const left = Math.min(x, window.innerWidth - 224);
-  const top = Math.min(y, window.innerHeight - 280);
-
   return (
     <div
       ref={menuRef}
       className={styles.contextMenu}
-      style={{ left, top }}
+      style={{ left: pos.left, top: pos.top }}
       onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -144,6 +161,22 @@ export function ClipContextMenu({
         onOpenSub={setOpenSub}
         onClose={onClose}
       />
+      {linkablePair && (
+        <button
+          type="button"
+          onClick={() => {
+            dispatch({
+              type: 'setClipLink',
+              clipId: linkablePair.videoId,
+              linkedClipId: linkablePair.audioId,
+            });
+            onClose();
+          }}
+        >
+          <span>Link Selected Audio &amp; Video</span>
+          <span>🔗</span>
+        </button>
+      )}
       {canToggleLink && (
         <button
           type="button"
@@ -179,6 +212,18 @@ export function ClipContextMenu({
         </>
       )}
       <div className={styles.contextDivider} />
+      {!clip.title && !clip.isAdjustment && (
+        <button
+          type="button"
+          onClick={() => {
+            requestRevealAsset(clip.originalAssetId ?? clip.assetId);
+            onClose();
+          }}
+        >
+          <span>Reveal in Project Panel</span>
+          <span>📁</span>
+        </button>
+      )}
       <button
         type="button"
         onClick={() => {

@@ -139,3 +139,30 @@
 .modalDangerBtn:hover {
   background: #b93838;
 }
+
+.colorRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px 6px;
+}
+
+.colorDot {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px !important;
+  line-height: 1;
+}
+
+.colorDotActive {
+  border-color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(91, 140, 255, 0.75);
+}

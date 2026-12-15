@@ -13,6 +13,7 @@ import { TimelineTrackLaneList } from './TimelineTrackLaneList';
 import { TrackLabels } from './TrackLabels';
 import {
   TrackGapRange,
+  computeAnchoredZoomScrollLeft,
   computeMinPxPerSec,
   ticksToPx,
   zoomToPxPerSec,
@@ -59,13 +60,59 @@ export function TimelinePanel({ vuMeterSlot }: TimelinePanelProps): React.ReactE
   const tracksCanvasRef = useRef<HTMLDivElement | null>(null);
   const syncingScrollRef = useRef<'labels' | 'lanes' | null>(null);
   const pendingScrollLeftRef = useRef<number | null>(null);
+  const [viewportWidthPx, setViewportWidthPx] = useState(900);
+  const [rulerViewport, setRulerViewport] = useState<{ startPx: number; endPx: number }>({
+    startPx: 0,
+    endPx: 2400,
+  });
+
+  useEffect(() => {
+    const el = tracksScrollRef.current;
+    if (!el) return;
+    const sync = (): void => {
+      const w = el.clientWidth || 900;
+      const left = el.scrollLeft;
+      setViewportWidthPx((prev) => (prev === w ? prev : w));
+      const startPx = Math.max(0, Math.floor((left - 600) / 400) * 400);
+      const endPx = Math.ceil((left + w + 600) / 400) * 400;
+      setRulerViewport((prev) =>
+        prev.startPx === startPx && prev.endPx === endPx ? prev : { startPx, endPx }
+      );
+    };
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', sync);
+      ro?.disconnect();
+    };
+  }, []);
 
   const timelineDurationTicks = useMemo(() => getTimelineDurationTicks(project), [project]);
   const minPxPerSec = useMemo(
-    () => computeMinPxPerSec(timelineDurationTicks, tracksScrollRef.current?.clientWidth ?? 900),
-    [timelineDurationTicks]
+    () => computeMinPxPerSec(timelineDurationTicks, viewportWidthPx),
+    [timelineDurationTicks, viewportWidthPx]
   );
   const pxPerSec = zoomToPxPerSec(timelineZoom, minPxPerSec);
+
+  const handleAnchoredZoomChange = useCallback(
+    (nextZoom: number): void => {
+      const el = tracksScrollRef.current;
+      const nextPxPerSec = zoomToPxPerSec(nextZoom, minPxPerSec);
+      if (el) {
+        pendingScrollLeftRef.current = computeAnchoredZoomScrollLeft({
+          scrollLeft: el.scrollLeft,
+          clientWidth: el.clientWidth || 900,
+          prevPxPerSec: pxPerSec,
+          nextPxPerSec,
+          playheadTicks: transportClock.getPlayheadTicks(),
+        });
+      }
+      setTimelineZoom(nextZoom);
+    },
+    [minPxPerSec, pxPerSec, setTimelineZoom]
+  );
 
   const handleLabelsScroll = useCallback((): void => {
     if (syncingScrollRef.current === 'lanes') {
@@ -121,6 +168,7 @@ export function TimelinePanel({ vuMeterSlot }: TimelinePanelProps): React.ReactE
   const { marqueeRect, handleCanvasPointerDown } = useLanePointerInteraction({
     project,
     pxPerSec,
+    linkEnabled,
     tracksScrollRef,
     tracksCanvasRef,
     selectClips,
@@ -158,7 +206,7 @@ export function TimelinePanel({ vuMeterSlot }: TimelinePanelProps): React.ReactE
         if (viewerMode !== 'program') setViewerMode('program');
       }}
     >
-      <TimelineToolbar />
+      <TimelineToolbar onZoomChange={handleAnchoredZoomChange} />
       <TimelineMinimap
         tracks={project.tracks}
         totalWidthPx={totalWidthPx}
@@ -191,6 +239,8 @@ export function TimelinePanel({ vuMeterSlot }: TimelinePanelProps): React.ReactE
               fps={project.sequence.fps}
               markers={project.markers}
               selectedMarkerId={selectedMarkerId}
+              visibleStartPx={rulerViewport.startPx}
+              visibleEndPx={rulerViewport.endPx}
               onSelectMarker={(id) => {
                 setSelectedMarkerId(id);
                 if (id) {

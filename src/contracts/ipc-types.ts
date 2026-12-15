@@ -27,6 +27,12 @@ import {
   WhisperTranscribeResult,
 } from './ai-ipc-types';
 import {
+  ArchiveAnalysisResult,
+  ArchiveProjectOptions,
+  ArchiveProjectRequest,
+  ArchiveProjectResult,
+} from './archive-ipc-types';
+import {
   AudioCleanupRequest,
   AudioCleanupResult,
   AudioWavCacheRequest,
@@ -50,6 +56,7 @@ import {
 } from './media-ipc-types';
 
 export * from './ai-ipc-types';
+export * from './archive-ipc-types';
 export * from './media-ipc-types';
 
 export type JobKind =
@@ -65,7 +72,8 @@ export type JobKind =
   | 'captions'
   | 'rife'
   | 'morph-cut'
-  | 'inpaint';
+  | 'inpaint'
+  | 'archive';
 
 export interface JobProgressEvent {
   readonly jobId: string;
@@ -119,6 +127,17 @@ export interface YedpBridge {
     readonly writeAutosave: (snapshot: AutosaveSnapshot) => Promise<boolean>;
     readonly readAutosave: () => Promise<AutosaveSnapshot | null>;
     readonly clearAutosave: () => Promise<boolean>;
+    readonly consolidateAiMedia: (req: {
+      readonly project: unknown;
+      readonly targetProjectFilePath: string;
+    }) => Promise<{ readonly relocatedCount: number; readonly pathMap: Record<string, string> }>;
+    readonly chooseArchiveDir: () => Promise<string | null>;
+    readonly analyzeArchive: (req: {
+      readonly project: unknown;
+      readonly projectFilePath: string | null;
+      readonly options: Pick<ArchiveProjectOptions, 'includeUnusedAssets' | 'includeCache'>;
+    }) => Promise<ArchiveAnalysisResult>;
+    readonly archiveProject: (req: ArchiveProjectRequest) => Promise<ArchiveProjectResult>;
   };
   readonly media: {
     readonly openImportDialog: () => Promise<readonly string[]>;
@@ -157,6 +176,10 @@ export interface YedpBridge {
     readonly revealInFolder: (filePath: string) => Promise<void>;
     readonly savePngSnapshot: (defaultName: string, pngBytes: Uint8Array) => Promise<string | null>;
     readonly saveCubeLut: (defaultName: string, cubeText: string) => Promise<string | null>;
+    readonly importCubeLut: (
+      projectFilePath: string | null
+    ) => Promise<{ readonly lutPath: string; readonly lutName: string; readonly cubeText: string } | null>;
+    readonly readCubeLutFile: (lutPath: string) => Promise<string | null>;
     readonly saveSrtFile: (defaultName: string, srtText: string) => Promise<string | null>;
     readonly onProgress: (cb: (ev: ExportProgressEvent) => void) => () => void;
   };

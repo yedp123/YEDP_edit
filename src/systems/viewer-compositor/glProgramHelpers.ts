@@ -106,6 +106,7 @@ export const LAYER_UNIFORM_NAMES = [
   'u_contrast', 'u_highlights', 'u_shadows', 'u_blacks', 'u_saturation', 'u_temp',
   'u_tint', 'u_shadowTemp', 'u_shadowTint', 'u_highlightTemp', 'u_highlightTint',
   'u_grainAmount', 'u_grainSize', 'u_halation', 'u_deflicker', 'u_frameSeed', 'u_isAdjustment',
+  'u_lutTex', 'u_lutSize', 'u_lutIntensity', 'u_lutDomainMin', 'u_lutDomainMax',
   'u_transKind', 'u_transProg', 'u_transIn', 'u_transAlpha',
 ] as const;
 

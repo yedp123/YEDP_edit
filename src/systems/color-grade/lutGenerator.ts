@@ -1,5 +1,6 @@
 import { GradeParams } from '../../contracts';
-import { gradeRgbPixel } from './gradeMath';
+import { ParsedCubeLut, sampleParsedCubeLutTrilinear } from './cubeLutParser';
+import { gradeRgbPixel, resolveEffectiveGrade } from './gradeMath';
 
 /**
  * Generates an industry-standard 3D .cube LUT (default 33x33x33)
@@ -8,7 +9,8 @@ import { gradeRgbPixel } from './gradeMath';
 export function generateCubeLut(
   params: GradeParams,
   size = 33,
-  title = 'YEDP_Edit_Grade'
+  title = 'YEDP_Edit_Grade',
+  activeLut?: ParsedCubeLut | null
 ): string {
   const lines: string[] = [
     `TITLE "${title.replace(/"/g, '')}"`,
@@ -19,6 +21,8 @@ export function generateCubeLut(
     '',
   ];
 
+  const eff = resolveEffectiveGrade(params);
+  const lutAlpha = activeLut ? Math.max(0, Math.min(1, (eff.lutIntensity ?? 100) / 100)) : 0;
   const denom = size - 1;
   // Standard .cube order: Red changes fastest, then Green, then Blue
   for (let bIdx = 0; bIdx < size; bIdx++) {
@@ -27,7 +31,16 @@ export function generateCubeLut(
       const g = gIdx / denom;
       for (let rIdx = 0; rIdx < size; rIdx++) {
         const r = rIdx / denom;
-        const [or, og, ob] = gradeRgbPixel(r, g, b, params);
+        let inR = r;
+        let inG = g;
+        let inB = b;
+        if (activeLut && lutAlpha > 0.0001) {
+          const [lr, lg, lb] = sampleParsedCubeLutTrilinear(activeLut, r, g, b);
+          inR = r + (lr - r) * lutAlpha;
+          inG = g + (lg - g) * lutAlpha;
+          inB = b + (lb - b) * lutAlpha;
+        }
+        const [or, og, ob] = gradeRgbPixel(inR, inG, inB, eff);
         lines.push(`${or.toFixed(6)} ${og.toFixed(6)} ${ob.toFixed(6)}`);
       }
     }

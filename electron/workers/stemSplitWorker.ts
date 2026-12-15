@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as ort from 'onnxruntime-node';
 import { StemSplitRequest, StemSplitResult } from '../../src/contracts/ipc-types';
 import { processWatchdog } from '../main/processWatchdog';
+import { resolveProjectAiMediaDir } from '../main/projectMediaPaths';
 import { getFfmpegPath, getStemModelPath } from './binaryLookup';
 import { ProgressSink, runTrackedCommand } from './jobManager';
 import { probeMediaFile } from './probeWorker';
@@ -59,11 +60,8 @@ function sanitizeStemBaseName(clipName: string): string {
   return clean || 'Clip';
 }
 
-function resolveStemsOutputDir(projectFilePath: string | null, cacheRoot: string): string {
-  if (projectFilePath && projectFilePath.trim().length > 0) {
-    return path.join(path.dirname(projectFilePath), 'Exports_AI', 'Audio_Stems');
-  }
-  return path.join(cacheRoot, 'stems');
+function resolveStemsOutputDir(projectFilePath: string | null, _cacheRoot: string): string {
+  return resolveProjectAiMediaDir(projectFilePath, 'Audio_Stems');
 }
 
 export async function runStemSplit(

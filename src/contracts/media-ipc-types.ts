@@ -105,6 +105,7 @@ export interface AudioCleanupRequest {
   readonly clipId: string;
   readonly filePath: string;
   readonly cacheRoot: string;
+  readonly projectFilePath?: string | null;
   readonly noiseReductionEnabled: boolean;
   readonly normalizeVoiceEnabled: boolean;
 }

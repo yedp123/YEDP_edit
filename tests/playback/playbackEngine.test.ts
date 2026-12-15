@@ -168,9 +168,9 @@ describe('DecoderPool helpers & coalesced seeking', () => {
       cleanedAudioPath: null,
     };
 
-    expect(resolveAssetMediaUrl(asset, false)).toBe('media://local/D%3A%2FMedia%2Fshot.mp4');
+    expect(resolveAssetMediaUrl(asset, false)).toBe('media://local/D%3A%2FMedia%2Fshot.mp4?rev=1000_0');
     expect(resolveAssetMediaUrl(asset, true)).toBe(
-      'media://local/D%3A%2FProject%2F.yedp-cache%2Fproxies%2Fabc.mp4'
+      'media://local/D%3A%2FProject%2F.yedp-cache%2Fproxies%2Fabc.mp4?rev=1000_0'
     );
     expect(resolveAssetMediaUrl({ ...asset, isOffline: true }, false)).toBeNull();
   });

@@ -64,6 +64,7 @@ export function buildCommandPaletteItems(opts: {
   readonly onOpenExport: () => void;
   readonly onOpenSequenceSettings: () => void;
   readonly onOpenCacheSettings: () => void;
+  readonly onOpenArchiveProject: () => void;
   readonly onOpenShortcuts: () => void;
 }): PaletteCommandItem[] {
   const store = useEditorStore.getState();
@@ -80,6 +81,13 @@ export function buildCommandPaletteItems(opts: {
     { id: 'tool-ripple', category: 'Tool', label: 'Ripple Trim Tool', run: () => store.setActiveTool('ripple') },
     { id: 'act-title', category: 'Create', label: 'Add Text / Title Clip', shortcut: 'T', run: () => createTitleClipAtPlayhead() },
     { id: 'act-adj', category: 'Create', label: 'Add Adjustment Layer', keywords: 'grade lut letterbox', run: () => createAdjustmentClipAtPlayhead() },
+    {
+      id: 'proj-archive',
+      category: 'Project',
+      label: 'Archive Project (Collect Media & Cache)...',
+      keywords: 'collect bundle zip backup',
+      run: () => opts.onOpenArchiveProject(),
+    },
     { id: 'tab-comp', category: 'Inspector', label: 'Composition Tab', keywords: 'transform mask crop', run: () => store.setActiveTab('composition') },
     { id: 'tab-sm', category: 'Inspector', label: 'Shot Matcher Tab', keywords: 'ai color match', run: () => store.setActiveTab('shot-matcher') },
     { id: 'tab-color', category: 'Inspector', label: 'Color & Film Finisher Tab', keywords: 'grade grain halation', run: () => store.setActiveTab('color') },

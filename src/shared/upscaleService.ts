@@ -162,7 +162,7 @@ export function startClipUpscale(
       });
 
       const label = MODE_LABELS[mode];
-      const upscaledAssetId = `${origAsset.id}__up_${mode}`;
+      const upscaledAssetId = `${origAsset.id}__up_${mode}_${clip.sourceInTicks}_${sourceSpanTicks}`;
       const upscaledAsset: MediaAsset = {
         ...origAsset,
         id: upscaledAssetId,
@@ -183,6 +183,7 @@ export function startClipUpscale(
         proxyPath: null,
         waveformPath: origAsset.waveformPath,
         cleanedAudioPath: origAsset.cleanedAudioPath,
+        isInternalVariant: true,
       };
       const variant: ClipAssetVariant = {
         mode,

@@ -112,6 +112,10 @@
   color: #fff;
 }
 
+.folderDragging {
+  opacity: 0.45;
+}
+
 .arrow {
   font-size: 9px;
   color: #777b84;

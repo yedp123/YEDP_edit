@@ -1,3 +1,4 @@
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -5,6 +6,7 @@ import { UpscaleClipRequest, UpscaleClipResult } from '../../src/contracts/ipc-t
 import { UpscaleMode } from '../../src/contracts/project-types';
 import { TICKS_PER_SECOND, ticksToSeconds } from '../../src/contracts/time';
 import { processWatchdog } from '../main/processWatchdog';
+import { resolveProjectAiMediaDir } from '../main/projectMediaPaths';
 import { detectGpuAndNvenc } from './exportWorker';
 import { ProgressSink, runTrackedCommand, runTrackedFfmpegJob } from './jobManager';
 import { probeMediaFile } from './probeWorker';
@@ -50,14 +52,15 @@ export function resolveUpscaleOutputPath(
   clipName: string,
   mode: UpscaleMode,
   projectFilePath: string | null,
-  cacheRoot: string
+  _cacheRoot: string,
+  trimHash?: string
 ): string {
-  const baseDir = projectFilePath ? path.dirname(projectFilePath) : cacheRoot;
-  const exportDir = path.join(baseDir, 'Exports_AI');
+  const exportDir = resolveProjectAiMediaDir(projectFilePath, 'Upscaled');
   const rawBase = path.basename(clipName, path.extname(clipName));
   const safeBase = rawBase.replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || 'clip';
   const { suffix } = resolveUpscaleModelConfig(mode);
-  return path.join(exportDir, `${safeBase}_${suffix}.mp4`);
+  const hashPart = trimHash ? `_${trimHash}` : '';
+  return path.join(exportDir, `${safeBase}_${suffix}${hashPart}.mp4`);
 }
 
 export async function upscaleClipVideo(
@@ -88,11 +91,19 @@ export async function upscaleClipVideo(
   const totalDurationSec = Math.max(0.04, ticksToSeconds(extractDurTicks));
   const fpsRate = meta.fps ? `${meta.fps.num}/${meta.fps.den}` : '24';
 
+  const trimHash = crypto
+    .createHash('sha1')
+    .update(
+      `${path.resolve(req.inputPath).toLowerCase()}|${req.sourceInTicks ?? 0}|${req.sourceOutTicks ?? 0}|${req.mode}`
+    )
+    .digest('hex')
+    .slice(0, 8);
   const outputPath = resolveUpscaleOutputPath(
     req.clipName,
     req.mode,
     req.projectFilePath,
-    req.cacheRoot
+    req.cacheRoot,
+    trimHash
   );
   await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
   const partOutput = `${outputPath}.part.mp4`;

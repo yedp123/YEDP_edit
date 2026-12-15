@@ -68,11 +68,12 @@ describe('Phase 3: Worker & Security Hardening', () => {
       mode: 'rife-2x',
       cacheRoot: 'C:\\cache',
     });
-    expect(rifeOut).toContain('interpolated');
+    expect(rifeOut).toContain('Interpolated');
     expect(rifeOut.endsWith('.mp4')).toBe(true);
 
     const upOut = resolveUpscaleOutputPath('My Clip.mp4', '2x-fast', 'C:\\Proj\\edit.yedp.json', 'C:\\cache');
-    expect(upOut).toContain('Exports_AI');
+    expect(upOut).toContain('AI_Media');
+    expect(upOut).toContain('Upscaled');
     expect(upOut.endsWith('My_Clip_2x.mp4')).toBe(true);
   });
 });

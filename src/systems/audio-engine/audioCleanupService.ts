@@ -53,6 +53,7 @@ export function requestClipAudioCleanup(
         clipId: clip.id,
         filePath: asset.filePath,
         cacheRoot,
+        projectFilePath,
         noiseReductionEnabled: nextAudio.noiseReductionEnabled,
         normalizeVoiceEnabled: nextAudio.normalizeVoiceEnabled,
       });

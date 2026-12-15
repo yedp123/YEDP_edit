@@ -9,6 +9,7 @@ import {
 } from '../../contracts';
 import { findClipLocation } from './projectFactory';
 import { getEffectiveClipMasks } from './keyframeEval';
+import { clampClipFadesToDuration, pruneTrackTransitions } from './timelineMetaReducers';
 
 export interface SwapClipAssetVariantCmd {
   readonly type: 'swapClipAssetVariant';
@@ -41,6 +42,7 @@ export function reduceSwapClipAssetVariant(
     }
     const cleanAsset: MediaAsset = {
       ...cmd.upscaledAsset,
+      isInternalVariant: cmd.upscaledAsset.isInternalVariant ?? true,
       fps: cmd.upscaledAsset.fps
         ? { num: cmd.upscaledAsset.fps.num, den: cmd.upscaledAsset.fps.den }
         : null,
@@ -88,7 +90,7 @@ export function reduceSwapClipAssetVariant(
         ? origDuration
         : loc.clip.durationTicks;
 
-  const updatedClip: TimelineClip = {
+  const updatedClip: TimelineClip = clampClipFadesToDuration({
     ...loc.clip,
     assetId: cmd.targetAssetId,
     originalAssetId: origId,
@@ -98,13 +100,20 @@ export function reduceSwapClipAssetVariant(
     params: nextParams,
     sourceInTicks: nextSourceIn,
     durationTicks: nextDuration,
-  };
+  });
 
-  const nextClips = loc.track.clips.slice();
-  nextClips[loc.clipIndex] = updatedClip;
+  const deltaDur = nextDuration - loc.clip.durationTicks;
+  const oldEnd = loc.clip.timelineStartTicks + loc.clip.durationTicks;
+  const nextClips = loc.track.clips.map((c, idx) => {
+    if (idx === loc.clipIndex) return updatedClip;
+    if (deltaDur > 0 && c.timelineStartTicks >= oldEnd) {
+      return { ...c, timelineStartTicks: c.timelineStartTicks + deltaDur };
+    }
+    return c;
+  });
 
   const nextTracks = state.tracks.slice();
-  nextTracks[loc.trackIndex] = { ...loc.track, clips: nextClips };
+  nextTracks[loc.trackIndex] = pruneTrackTransitions({ ...loc.track, clips: nextClips });
 
   return {
     ...state,

@@ -40,6 +40,12 @@ export interface GradeParams {
   readonly halation?: number;
   /** Rolling temporal luma deflicker stabilization (0..100) */
   readonly deflicker?: number;
+  /** Optional imported .cube 3D LUT file path (stored in AI_Media/LUTs/) */
+  readonly lutPath?: string | null;
+  /** Display name for the imported .cube LUT */
+  readonly lutName?: string | null;
+  /** Imported LUT blend intensity (0..100, default 100) */
+  readonly lutIntensity?: number;
 }
 
 export const DEFAULT_GRADE: GradeParams = Object.freeze({
@@ -60,6 +66,9 @@ export const DEFAULT_GRADE: GradeParams = Object.freeze({
   grainSize: 50,
   halation: 0,
   deflicker: 0,
+  lutPath: null,
+  lutName: null,
+  lutIntensity: 100,
 });
 
 export interface ClipShotMatchParams {

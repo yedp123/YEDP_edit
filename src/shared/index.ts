@@ -13,10 +13,13 @@ export {
 export {
   YEDP_ASSETS_MIME,
   YEDP_ASSET_SINGLE_MIME,
+  YEDP_FOLDER_MIME,
   computeRangeSelection,
   extractDroppedFilePaths,
   isInternalAssetDrag,
+  isInternalFolderDrag,
   parseDraggedAssetIds,
+  parseDraggedFolderId,
 } from './assetDragHelpers';
 export { importMediaPaths } from './mediaImportService';
 export {
@@ -139,6 +142,13 @@ export {
   registerSeamFinderHandler,
   runSeamFinderSuggestion,
 } from './seamFinderBridge';
+export {
+  ensureProjectCubeLutsLoaded,
+  getLoadedCubeLut,
+  getLutCacheRevision,
+  primeParsedCubeLut,
+  subscribeLutCache,
+} from './lutCache';
 export type { SeamFinderHandler, SeamlessCutSuggestion } from './seamFinderBridge';
 export {
   extractSubtitleSegmentsFromProject,
@@ -151,4 +161,10 @@ export {
   installRifeEngine,
   runRifeInterpolationForClip,
 } from './rifeService';
+export {
+  cancelActiveAiJobsForClips,
+  recalculateClipAiRecipes,
+  registerAudioCleanupHandler,
+} from './assetRecalcCoordinator';
+export type { AudioCleanupHandler } from './assetRecalcCoordinator';
 export { verifyAndHealProjectProxies } from './proxyHealService';

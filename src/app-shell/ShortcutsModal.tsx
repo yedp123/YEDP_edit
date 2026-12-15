@@ -1,51 +1,16 @@
-import React, { useEffect } from 'react';
-import styles from './CommandPaletteModal.module.css';
+import React, { useEffect, useMemo, useState } from 'react';
+import { QwertyKeyboard } from './QwertyKeyboard';
+import { ALL_SHORTCUTS, SHORTCUT_CATEGORIES, ShortcutEntry } from './shortcutsData';
+import styles from './ShortcutsModal.module.css';
 
 interface ShortcutsModalProps {
   readonly onClose: () => void;
 }
 
-const SHORTCUT_GROUPS: readonly {
-  readonly title: string;
-  readonly rows: readonly { readonly action: string; readonly keys: string }[];
-}[] = [
-  {
-    title: 'Playback & Source Monitor',
-    rows: [
-      { action: 'Play / Pause', keys: 'Space' },
-      { action: 'Shuttle Back / Stop / Forward', keys: 'J / K / L' },
-      { action: 'Step -1 / +1 Frame', keys: '← / →' },
-      { action: 'Jump Start / End', keys: 'Home / End' },
-      { action: 'Mark In / Out / Clear', keys: 'I / O / Alt+X' },
-      { action: 'Source Insert / Overwrite', keys: ', (F9) / . (F10)' },
-    ],
-  },
-  {
-    title: 'Timeline Editing',
-    rows: [
-      { action: 'Select / Blade / Slip Tool', keys: 'V / C / Y' },
-      { action: 'Split at Playhead', keys: 'S' },
-      { action: 'Slip Edit (Clip Body)', keys: 'Alt+Shift+Drag' },
-      { action: 'Rolling Edit (Cut Seam)', keys: 'Alt+Drag' },
-      { action: 'Cycle Clip Takes', keys: '[ / ]' },
-      { action: 'Add Title / Marker', keys: 'T / M' },
-      { action: 'Delete / Ripple Delete', keys: 'Del / Shift+Del' },
-    ],
-  },
-  {
-    title: 'Grade, Clipboard & App',
-    rows: [
-      { action: 'Command Palette (Find)', keys: 'Ctrl+F' },
-      { action: 'Keyboard Shortcuts', keys: '?' },
-      { action: 'Undo / Redo', keys: 'Ctrl+Z / Ctrl+Y' },
-      { action: 'Copy / Paste / Duplicate Clip', keys: 'Ctrl+C / V / D' },
-      { action: 'Copy / Paste Grade', keys: 'Ctrl+Alt+C / V' },
-      { action: 'Save / Save As', keys: 'Ctrl+S / Ctrl+Shift+S' },
-    ],
-  },
-];
-
 export function ShortcutsModal({ onClose }: ShortcutsModalProps): React.ReactElement {
+  const [hoveredId, setHoveredId] = useState<string | null>(ALL_SHORTCUTS[0]?.id ?? null);
+  const [hoveredKeyId, setHoveredKeyId] = useState<string | null>(null);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
@@ -57,6 +22,26 @@ export function ShortcutsModal({ onClose }: ShortcutsModalProps): React.ReactEle
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const usedKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of ALL_SHORTCUTS) {
+      for (const k of s.highlightKeys) set.add(k);
+    }
+    return set;
+  }, []);
+
+  const activeEntry: ShortcutEntry | null = useMemo(() => {
+    if (hoveredKeyId) {
+      return ALL_SHORTCUTS.find((s) => s.highlightKeys.includes(hoveredKeyId)) ?? null;
+    }
+    return ALL_SHORTCUTS.find((s) => s.id === hoveredId) ?? null;
+  }, [hoveredId, hoveredKeyId]);
+
+  const activeKeys = useMemo(() => {
+    if (hoveredKeyId) return new Set([hoveredKeyId]);
+    return new Set(activeEntry?.highlightKeys ?? []);
+  }, [activeEntry, hoveredKeyId]);
+
   return (
     <div
       data-yedp-modal="true"
@@ -65,28 +50,68 @@ export function ShortcutsModal({ onClose }: ShortcutsModalProps): React.ReactEle
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={styles.palette} style={{ width: 'min(760px, 94vw)' }}>
-        <div
-          className={styles.searchInput}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-        >
-          <span>Keyboard Shortcuts Cheat-Sheet</span>
-          <button type="button" className={styles.kbd} onClick={onClose}>
+      <div className={styles.modal}>
+        <div className={styles.header}>
+          <span>Keyboard Shortcuts &amp; Interactive Guide</span>
+          <button type="button" className={styles.escBtn} onClick={onClose}>
             Esc
           </button>
         </div>
-        <div className={styles.shortcutsGrid}>
-          {SHORTCUT_GROUPS.map((grp) => (
-            <div key={grp.title}>
-              <div className={styles.groupTitle}>{grp.title}</div>
-              {grp.rows.map((r) => (
-                <div key={r.action} className={styles.keyRow}>
-                  <span>{r.action}</span>
-                  <span className={styles.kbd}>{r.keys}</span>
+
+        <QwertyKeyboard
+          activeKeys={activeKeys}
+          usedKeys={usedKeys}
+          onHoverKey={setHoveredKeyId}
+        />
+
+        <div className={styles.spotlight}>
+          {activeEntry ? (
+            <>
+              <div className={styles.spotlightLeft}>
+                <div className={styles.spotlightTitle}>
+                  <span>{activeEntry.action}</span>
+                  {activeEntry.mouseHint && (
+                    <span className={styles.mousePill}>{activeEntry.mouseHint}</span>
+                  )}
                 </div>
-              ))}
+                <div className={styles.spotlightDesc}>{activeEntry.description}</div>
+              </div>
+              <span className={styles.kbd}>{activeEntry.keysLabel}</span>
+            </>
+          ) : (
+            <div className={styles.spotlightDesc}>
+              Hover any command below or any highlighted key above to inspect its shortcut.
             </div>
-          ))}
+          )}
+        </div>
+
+        <div className={styles.commandsGrid}>
+          {SHORTCUT_CATEGORIES.map((cat) => {
+            const rows = ALL_SHORTCUTS.filter((s) => s.category === cat);
+            return (
+              <div key={cat}>
+                <div className={styles.groupTitle}>{cat}</div>
+                {rows.map((r) => {
+                  const isMatch = hoveredKeyId
+                    ? r.highlightKeys.includes(hoveredKeyId)
+                    : r.id === hoveredId;
+                  return (
+                    <div
+                      key={r.id}
+                      className={`${styles.cmdRow} ${isMatch ? styles.cmdRowActive : ''}`}
+                      onMouseEnter={() => {
+                        setHoveredKeyId(null);
+                        setHoveredId(r.id);
+                      }}
+                    >
+                      <span>{r.action}</span>
+                      <span className={styles.kbd}>{r.keysLabel}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
